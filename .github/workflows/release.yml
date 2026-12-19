@@ -35,9 +35,21 @@ jobs:
           version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
           test "$RELEASE_TAG" = "v$version"
       - name: Test disposable local services
-        run: ./test.sh
+        run: |
+          if ! ./test.sh >"$RUNNER_TEMP/test.log" 2>&1; then
+            cat "$RUNNER_TEMP/test.log"
+            grep -iE 'error:|failed:|fatal ' "$RUNNER_TEMP/test.log" | head -6 | cut -c1-350 | sed 's/^/::error::/' || true
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/test.log"
       - name: Build, mount and verify the universal DMG
-        run: ./scripts/dmg.sh
+        run: |
+          if ! ./scripts/dmg.sh >"$RUNNER_TEMP/dmg.log" 2>&1; then
+            cat "$RUNNER_TEMP/dmg.log"
+            tail -8 "$RUNNER_TEMP/dmg.log" | cut -c1-350 | sed 's/^/::error::/'
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/dmg.log"
       - name: Publish the disk image and checksum
         env:
           GH_TOKEN: ${{ github.token }}
