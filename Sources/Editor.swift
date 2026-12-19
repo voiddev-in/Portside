@@ -4,6 +4,7 @@ import SwiftUI
 struct ServiceEditor: View {
     let service: Service
     let isNew: Bool
+    let projects: [String]
     let onSave: (Service) throws -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -15,9 +16,10 @@ struct ServiceEditor: View {
     private enum Field { case name, command, port }
     private let accent = Color(red: 0, green: 0.52, blue: 0.50)
 
-    init(service: Service, isNew: Bool, onSave: @escaping (Service) throws -> Void) {
+    init(service: Service, isNew: Bool, projects: [String], onSave: @escaping (Service) throws -> Void) {
         self.service = service
         self.isNew = isNew
+        self.projects = projects
         self.onSave = onSave
         _draft = State(initialValue: service)
         _port = State(initialValue: service.port > 0 ? String(service.port) : "")
@@ -48,7 +50,17 @@ struct ServiceEditor: View {
                             .focused($focus, equals: .name)
                     }
                     field("Project") {
-                        TextField("Project", text: $draft.project, prompt: Text("Dashboard"))
+                        HStack(spacing: 5) {
+                            TextField("Project", text: $draft.project, prompt: Text("Dashboard"))
+                            if !projects.isEmpty {
+                                Menu {
+                                    ForEach(projects, id: \.self) { name in
+                                        Button(name) { draft.project = name }
+                                    }
+                                } label: { Image(systemName: "folder") }
+                                .fixedSize().help("Choose an existing project")
+                            }
+                        }
                     }
                 }
                 field("Working folder") {
@@ -103,6 +115,8 @@ struct ServiceEditor: View {
 
             Divider()
             HStack(spacing: 10) {
+                Button("Permission guide") { GuidePanel.shared.show(.folders) }
+                    .buttonStyle(.link)
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)

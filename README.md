@@ -1,36 +1,99 @@
 # Portside
 
-A native macOS menu bar and desktop app for managing local development servers. See which processes are listening on TCP ports, start and stop saved services, open localhost URLs and inspect CPU, memory and session output.
+**Start a project, follow its logs and find what’s using a port.** Portside is a native macOS app for managing local development servers from a window or the menu bar.
 
-## Build
+[Build and run](#build-and-run) · [First project](#first-project) · [Ports and processes](#ports-and-processes) · [Startup](#startup) · [Permissions](#permissions) · [Contributing](#contributing)
 
-Use macOS 14 or newer with a recent Xcode or Command Line Tools installation. The app uses SwiftUI, AppKit and Darwin with no third-party dependencies.
+![Portside showing services grouped under two projects, each with CPU, memory, status, port and an individual start or stop button](Docs/services.png)
+
+## Build and run
+
+Requires macOS 14 or later and a recent Xcode or Command Line Tools installation. The app uses SwiftUI, AppKit, ServiceManagement and Darwin. No third-party Swift packages are required.
 
 ```sh
+git clone https://github.com/voiddev-in/Portside.git
+cd Portside
 ./build.sh
 open .build/Portside.app
 ```
 
-The script builds for the current CPU and signs the app locally. Copy the app to your Applications folder if you want to keep it. Run `./test.sh` to exercise launch, listener detection and shutdown with a temporary Python 3 loopback server.
+The build creates a locally signed app for your Mac’s CPU. To keep it, copy **Portside.app** from the hidden `.build` directory to Applications. Use `open .build` to show that folder in Finder.
 
-## Getting started
+## First project
 
-Choose **Add service** (⌘N). Enter a name, project, working folder, trusted foreground command and the TCP port it listens on. For example, choose a folder containing only public test files, use `python3 -m http.server 9000 --bind 127.0.0.1` and set the port to 9000. Save and click **Start**.
+1. Click **Add service** or press **⌘N**. Enter a service name and a project name. Services with the same project name appear together.
+2. Choose the working folder and enter a trusted foreground command. To try a local static server with Python 3, choose a folder containing only files you intend to serve and enter `python3 -m http.server 9000 --bind 127.0.0.1`.
+3. Set the port to **9000**, save and click **Start**. Click the port to open the server in your browser. The port field tells Portside which listener to watch. Your command must use that port.
+4. Add another service under the same project. Select the project in the sidebar and use **Start project** or **Stop project** to control its services together.
 
-- **All services** (⌘1) shows saved commands grouped by project. The port is a detection setting. It does not change the command.
-- **Listening ports** (⌘2) lists TCP listeners visible to your account. Use the plus button on a recognized development process to save a profile. Enter its start command yourself.
-- **Details**, **Logs** and **Processes** show the selected service's configuration, recent output and resource usage. CPU is measured per core. Memory is an estimate that includes compressed pages where available.
-- **⌘F** focuses search. **⌘R** refreshes immediately. The app also samples every four seconds.
-- Closing the window leaves the app available in the menu bar. Quitting prompts before stopping commands launched from Portside.
+### Follow a project’s logs
 
-## Local data and process control
+![Dark mode project view with three running services and a timestamped, color-coded log stream](Docs/project.png)
 
-Settings live in `~/Library/Application Support/Portside/services.json`. The saved commands are plain text. Keep credentials in the service's own protected configuration. Logs are bounded and held in memory for this session. Portside does not upload profiles or read other processes' command lines or environments.
+**Project logs** combines output from the project’s services. Pick a source, filter by text, pause following, expand the view or copy the filtered lines. Select a service to inspect its own logs, folder, command and processes.
 
-Commands run under `/bin/zsh -f -c` as the current user, with common developer tools added to PATH. Interactive shell aliases are unavailable. Use explicit paths or activate your virtual environment in the command. Only run commands you trust. Use a foreground server that stays attached to the process group.
+Portside captures output from commands it launches. For a matching external server, **Restart here** interrupts the existing server and relaunches the saved command once the port is free. Earlier output stays in the original terminal.
 
-Portside sends SIGTERM to the process group it creates. For an external development server, it asks for confirmation and rechecks the PID, start time, user and working folder before sending SIGTERM. It leaves system and unrecognized processes read-only. Output from external processes remains in their original terminals. macOS may hide some listeners, so the app also checks for port conflicts before launching a command.
+## Ports and processes
+
+| Listening ports | Running processes |
+| --- | --- |
+| [![TCP listeners with port numbers, addresses, processes and actions](Docs/ports.png)](Docs/ports.png) | [![Processes sorted by memory with CPU, PID, parent and project details](Docs/activity.png)](Docs/activity.png) |
+| Find a port’s owner, copy its URL or save a supported development server as a service. | Sort by memory or CPU, filter for development processes or apps, and trace a Node helper back to its parent. |
+
+**Stop takes effect immediately.** A managed service receives SIGTERM as a process group, including its launch wrappers. Stop project also targets matching external servers in the project. Portside rechecks external process identities before sending termination requests. It refuses ambiguous targets, including listeners shared across ports. **Stop service** in the process list stops the entire matching service, including the displayed child. **Quit** requests a normal quit from an eligible app. A lock explains why a process is read-only.
+
+CPU is measured per core. Memory is an estimate that includes compressed pages when available. Portside samples every four seconds. macOS limits which processes and TCP listeners are visible. Portside checks the requested port again before launch.
+
+## Startup
+
+![Startup controls for running a Homebrew service once, changing login startup or opening Login Items](Docs/startup.png)
+
+Saved projects start on demand. Opening Portside does not launch them.
+
+| Action | Effect |
+| --- | --- |
+| **Run once** | Start a supported manual Homebrew service for this session. |
+| **Start now and at login** | Start the service now and register it for future logins. |
+| **Stop** | Stop the current service while preserving its login preference. |
+| **Stop and set manual** | Stop the service and disable its login startup. |
+
+Discovery covers supported user-level Homebrew services and selected direct Node-family LaunchAgents in the current account. A disabled LaunchAgent can be replaced by a saved foreground command for on-demand use. App-managed helpers may restart with their parent app. Check **Processes** for the parent and open **Startup → Open Login Items** to review it.
+
+## Permissions
+
+<img align="right" src="Docs/guide.png" width="258" alt="Floating Files and Folders guide with numbered steps and a highlighted current step">
+
+Open **Permission guide** from the sidebar or service editor. A movable panel stays above System Settings. Select a step or use **Next** to advance. The guide is manual and leaves all permission choices to you.
+
+- **Files & folders** helps with project directories restricted by macOS. Start with the folder picker and allow only a folder you intend to use.
+- **Login items** helps identify apps that start background helpers when you log in.
+
+Portside does not require Screen Recording, Accessibility, Full Disk Access or an administrator password for its normal operation.
+
+### Local data
+
+Profiles are stored in `~/Library/Application Support/Portside/services.json`. Commands are plain text and run as your user with `/bin/zsh -f -c`. Use trusted commands, explicit environment activation where needed and your project’s own secret management. Interactive shell aliases are unavailable.
+
+Recent service output and a bounded combined log are kept in memory. Review logs before sharing them. Closing the window keeps the menu bar app running. Quitting with managed services prompts before stopping them.
+
+<br clear="right">
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| ⌘1 / ⌘2 | All services / Listening ports |
+| ⌘3 / ⌘4 | Processes / Startup |
+| ⌘N / ⌘F / ⌘R | Add service / Search / Refresh |
+| ⌘W / ⌘Q | Close window / Quit Portside |
+
+## Contributing
+
+Run `./test.sh` before submitting a change. The checks use temporary loopback servers and Python 3. They exercise process identity, port matching, project isolation, log capture, launch cancellation and shutdown. Startup tests use synthetic input.
+
+All images above use fictional services and logs. Run `./scripts/screenshots.sh` in a macOS graphical session to render the app’s views with the sample data in [Tools/Screenshots.swift](Tools/Screenshots.swift). The renderer does not capture your desktop.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)

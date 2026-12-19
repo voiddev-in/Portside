@@ -1,7 +1,12 @@
 import AppKit
 import SwiftUI
 
-let teal = Color(red: 0.0, green: 0.52, blue: 0.50)
+let teal = Color(nsColor: NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0.22, green: 0.78, blue: 0.73, alpha: 1)
+        : NSColor(srgbRed: 0.0, green: 0.46, blue: 0.44, alpha: 1)
+})
+let primaryButton = Color(red: 0.0, green: 0.46, blue: 0.44)
 let mint = Color(red: 0.10, green: 0.67, blue: 0.43)
 let subtle = Color.primary.opacity(0.075)
 let chip = Color.primary.opacity(0.045)
@@ -20,12 +25,13 @@ func copyText(_ value: String) {
 struct ActionStyle: ButtonStyle {
     var color: Color = .primary
     var solid = false
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.system(size: 12, weight: .semibold))
             .foregroundStyle(solid ? Color.white : color)
             .padding(.horizontal, 11).frame(height: 29)
             .background(solid ? color : color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle()).opacity(configuration.isPressed ? 0.60 : 1)
+            .contentShape(Rectangle()).opacity(!enabled ? 0.40 : (configuration.isPressed ? 0.60 : 1))
     }
 }
 
@@ -58,17 +64,27 @@ struct Dashboard: View {
                 header
                 if store.page == .ports {
                     PortsView(store: store)
+                } else if store.page == .processes {
+                    ActivityPage(store: store)
+                } else if store.page == .startup {
+                    StartupPage(store: store)
                 } else if store.filtered.isEmpty {
                     empty
                 } else {
-                    ServiceTable(store: store)
-                    if let s = store.active { Inspector(store: store, service: s) }
+                    if case .project = store.page { ProjectBar(store: store) }
+                    if !store.expandLogs { ServiceTable(store: store) }
+                    if store.showProjectLogs {
+                        ProjectLogs(store: store).id(store.page)
+                            .frame(height: store.expandLogs ? nil : 274)
+                    } else if let s = store.active {
+                        Inspector(store: store, service: s)
+                    }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(panel)
         }.ignoresSafeArea()
         .tint(teal)
         .sheet(item: $store.editor) { choice in
-            ServiceEditor(service: choice.service, isNew: choice.isNew, onSave: store.save)
+            ServiceEditor(service: choice.service, isNew: choice.isNew, projects: store.projects, onSave: store.save)
         }
         .alert("Portside", isPresented: SwiftUI.Binding(get: { store.issue != nil }, set: { if !$0 { store.issue = nil } })) {
             Button("OK") { store.issue = nil }
@@ -84,6 +100,8 @@ struct Dashboard: View {
             }.padding(.leading, 13).padding(.top, 38).padding(.bottom, 23)
             nav(.services, "square.stack.3d.up", store.services.count)
             nav(.ports, "point.3.connected.trianglepath.dotted", store.ports.count)
+            nav(.processes, "waveform.path.ecg", store.visibleProcesses.count)
+            nav(.startup, "power", nil)
             if !store.projects.isEmpty {
                 Text("PROJECTS").font(.system(size: 10, weight: .semibold)).tracking(0.8)
                     .foregroundStyle(.secondary).padding(.leading, 23).padding(.top, 28).padding(.bottom, 8)
@@ -95,7 +113,11 @@ struct Dashboard: View {
                     }
                 }
             }
-            Spacer(minLength: 14)
+            Spacer(minLength: 12)
+            Button { GuidePanel.shared.show(.folders) } label: {
+                Label("Permission guide", systemImage: "questionmark.circle")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+            }.buttonStyle(.plain).padding(.leading, 21).padding(.bottom, 13)
             VStack(spacing: 12) {
                 HStack {
                     Image(systemName: "memorychip").foregroundStyle(.secondary)
@@ -114,7 +136,11 @@ struct Dashboard: View {
                 Image(systemName: "desktopcomputer")
                 Text("This Mac").fontWeight(.medium)
                 Spacer()
+                #if SCREENSHOTS
+                Text("24 GB RAM")
+                #else
                 Text("\(ProcessInfo.processInfo.physicalMemory / 1073741824) GB RAM").monospacedDigit()
+                #endif
             }.font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.vertical, 19)
         }
     }
@@ -132,14 +158,14 @@ struct Dashboard: View {
         }
     }
 
-    private func nav(_ page: Section, _ icon: String, _ count: Int) -> some View {
+    private func nav(_ page: Section, _ icon: String, _ count: Int?) -> some View {
         let chosen = page == store.page
         return Button { store.page = page } label: {
             HStack(spacing: 9) {
                 Image(systemName: icon).frame(width: 18).foregroundStyle(chosen ? teal : .secondary)
-                Text(page.title).fontWeight(chosen ? .semibold : .regular).lineLimit(1)
+                Text(page == .processes ? "Processes" : page.title).fontWeight(chosen ? .semibold : .regular).lineLimit(1)
                 Spacer()
-                Text(String(count)).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                if let count { Text(String(count)).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary) }
             }.font(.system(size: 13)).padding(.horizontal, 11).frame(height: 35)
                 .background(chosen ? teal.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
@@ -153,7 +179,7 @@ struct Dashboard: View {
                 Spacer()
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(store.page == .ports ? "Search ports" : "Search services", text: $store.query)
+                    TextField(store.page == .processes ? "Search processes" : (store.page == .ports ? "Search ports" : "Search services"), text: $store.query)
                         .textFieldStyle(.plain).focused($searchFocused)
                     if !store.query.isEmpty {
                         Button { store.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
@@ -162,15 +188,19 @@ struct Dashboard: View {
                 }.padding(.horizontal, 10).frame(width: 180, height: 30)
                     .background(chip, in: RoundedRectangle(cornerRadius: 8))
                 IconButton(symbol: "arrow.clockwise", label: "Refresh (⌘R)") {
-                    store.refresh()
+                    store.manualRefresh()
                     withAnimation(.easeOut(duration: 0.45)) { rotating.toggle() }
                 }.rotationEffect(.degrees(rotating ? 360 : 0))
                 Button { store.add() } label: { Label("Add service", systemImage: "plus") }
-                    .buttonStyle(ActionStyle(color: teal, solid: true)).help("Add service (⌘N)")
+                    .buttonStyle(ActionStyle(color: primaryButton, solid: true)).help("Add service (⌘N)")
             }
             HStack(spacing: 7) {
                 if store.page == .ports {
                     Text("\(store.ports.count) TCP ports visible to this account")
+                } else if store.page == .processes {
+                    Text("Processes running under your account")
+                } else if store.page == .startup {
+                    Text("Choose what runs at login and what starts on demand.")
                 } else {
                     Circle().fill(mint).frame(width: 7, height: 7)
                     Text("\(store.inSection.filter { store.status($0).state == .running }.count) running")
@@ -195,7 +225,7 @@ struct Dashboard: View {
             if store.query.isEmpty {
                 HStack {
                     Button("View listening ports") { store.page = .ports }.buttonStyle(ActionStyle())
-                    Button("Add service") { store.add() }.buttonStyle(ActionStyle(color: teal, solid: true))
+                    Button("Add service") { store.add() }.buttonStyle(ActionStyle(color: primaryButton, solid: true))
                 }
             } else { Button("Clear search") { store.query = "" } }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -203,6 +233,7 @@ struct Dashboard: View {
 }
 
 struct ServiceTable: View {
+    var groupNames: [String] { Array(Set(store.filtered.map(\.project))).sorted() }
     @ObservedObject var store: Store
 
     var body: some View {
@@ -218,8 +249,30 @@ struct ServiceTable: View {
                 .padding(.horizontal, 24).frame(height: 32).background(chip)
             ScrollView {
                 LazyVStack(spacing: 2) {
-                    ForEach(store.filtered) { s in
-                        ServiceRow(store: store, service: s, info: store.status(s), selected: store.active?.id == s.id)
+                    ForEach(groupNames, id: \.self) { project in
+                        let items = store.filtered.filter { $0.project == project }
+                        if store.page == .services {
+                            HStack {
+                                Button { store.page = .project(project) } label: {
+                                    HStack(spacing: 7) {
+                                        Image(systemName: "folder")
+                                        Text(project).fontWeight(.semibold).lineLimit(1)
+                                        Image(systemName: "chevron.right").font(.caption2)
+                                    }
+                                }.buttonStyle(.plain)
+                                Spacer()
+                                Button {
+                                    store.page = .project(project)
+                                    store.showProjectLogs = true
+                                } label: { Label("Project logs", systemImage: "text.alignleft") }
+                                    .buttonStyle(.plain).foregroundStyle(teal)
+                            }.font(.system(size: 12)).foregroundStyle(.secondary)
+                                .padding(.horizontal, 24).padding(.top, 6).padding(.bottom, 4)
+                        }
+                        ForEach(items) { s in
+                            ServiceRow(store: store, service: s, info: store.status(s),
+                                       selected: !store.showProjectLogs && store.active?.id == s.id)
+                        }
                     }
                 }.padding(.vertical, 7)
             }
@@ -277,23 +330,24 @@ struct ServiceRow: View {
             HStack {
                 Spacer(minLength: 0)
                 if [.stopped, .failed].contains(info.state) {
-                    Button { store.selected = service.id; store.start(service) } label: { control("Start", "play.fill") }
+                    Button { store.inspect(service, logs: true); store.start(service) } label: { control("Start", "play.fill") }
                         .buttonStyle(ActionStyle(color: teal))
                 } else if info.state == .blocked {
                     Button("Inspect") { store.page = .ports; store.query = String(service.port) }.buttonStyle(ActionStyle())
                 } else if info.state == .stopping || info.state == .checking {
                     ProgressView().controlSize(.small).padding(.trailing, 22)
                 } else {
-                    Button { store.selected = service.id; store.stop(service) } label: { control("Stop", "stop.fill") }
+                    Button { store.stop(service) } label: { control("Stop", "stop.fill") }
                         .buttonStyle(ActionStyle(color: .red))
                 }
             }.frame(width: 97)
         }.font(.system(size: 12.5)).monospacedDigit().padding(.horizontal, 14).frame(height: 62)
             .background(selected ? teal.opacity(0.09) : (hovered ? chip : Color.clear), in: RoundedRectangle(cornerRadius: 10))
             .overlay(alignment: .leading) { if selected { Capsule().fill(teal).frame(width: 3, height: 29) } }
-            .contentShape(Rectangle()).onTapGesture { store.selected = service.id }.onHover { hovered = $0 }
+            .contentShape(Rectangle()).onTapGesture { store.inspect(service, logs: store.inspectorTab == 1 && !store.showProjectLogs) }.onHover { hovered = $0 }
             .padding(.horizontal, 10)
             .contextMenu {
+                Button("Show logs") { store.inspect(service, logs: true) }
                 Button("Copy URL") { copyText(service.url.absoluteString) }
                 Button("Show in Finder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: service.folder) }
                 Divider()

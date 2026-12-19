@@ -3,14 +3,24 @@ import Combine
 import Foundation
 
 enum Section: Hashable {
-    case services, ports, project(String)
+    case services, ports, processes, startup, project(String)
     var title: String {
         switch self {
         case .services: return "All services"
         case .ports: return "Listening ports"
         case .project(let name): return name
+        case .processes: return "Running processes"
+        case .startup: return "Startup"
         }
     }
+}
+
+struct ProjectLine: Identifiable {
+    let id: Int
+    let serviceID: UUID
+    let time: Date
+    var text: String
+    var complete: Bool
 }
 
 struct EditorRequest: Identifiable {
@@ -38,12 +48,25 @@ final class Store: ObservableObject {
     @Published private(set) var swap: UInt64 = 0
     @Published private(set) var lastUpdate: Date?
     @Published var page: Section = .services {
-        didSet { query = ""; selected = inSection.first?.id }
+        didSet {
+            query = ""
+            selected = inSection.first?.id
+            showProjectLogs = false
+            expandLogs = false
+            inspectorTab = 0
+        }
     }
+    @Published private(set) var visibleProcesses = [LocalProcess]()
+    @Published private(set) var events = [ProjectLine]()
+    @Published var showProjectLogs = false
+    @Published var expandLogs = false
+    @Published var inspectorTab = 0
     @Published var selected: UUID?
     @Published var query = ""
     @Published var editor: EditorRequest?
     @Published var issue: String?
+    private var nextEvent = 0
+    private var restartWhenFree = [Int:Service]()
     private let file: URL
     private let queue = DispatchQueue(label: "Portside.sampler", qos: .utility)
     private var scanning = false
@@ -51,7 +74,7 @@ final class Store: ObservableObject {
     private var snapshot: SystemSnapshot?
     private var timer: Timer?
     private var jobs = [UUID:ServiceJob]()
-    private var pending = Set<UUID>()
+    private var pending = [UUID: UUID]()
     private var started = [UUID:Date]()
     private var stopping = [Int:Date]()
     private var failures = Set<UUID>()
@@ -78,6 +101,26 @@ final class Store: ObservableObject {
         selected = services.first?.id
     }
 
+    #if SCREENSHOTS
+    static func preview(services: [Service], sample: SystemSnapshot, logs: [UUID:String]) -> Store {
+        let store = Store(file: URL(fileURLWithPath: "/dev/null/preview.json"))
+        store.services = services
+        store.selected = services.first?.id
+        store.receive(sample)
+        let time = Date(timeIntervalSince1970: 1714564800)
+        store.lastUpdate = time
+        let pieces = logs.mapValues { $0.split(separator: "\n", omittingEmptySubsequences: true) }
+        for line in 0..<(pieces.values.map(\.count).max() ?? 0) {
+            for s in services {
+                guard let lines = pieces[s.id], line < lines.count else { continue }
+                store.append(String(lines[line]) + "\n", to: s.id, at: time.addingTimeInterval(Double(store.nextEvent) - 24))
+                store.info[s.id]?.external = nil
+            }
+        }
+        return store
+    }
+    #endif
+
     func begin() {
         refresh()
         let timer = Timer(timeInterval: 4, repeats: true) { [weak self] _ in self?.refresh() }
@@ -101,10 +144,15 @@ final class Store: ObservableObject {
     var active: Service? { filtered.first(where: { $0.id == selected }) ?? filtered.first }
     var running: [Service] { services.filter { status($0).state == .running } }
     var managedCount: Int { jobs.count + pending.count }
-    func owns(_ s: Service) -> Bool { jobs[s.id] != nil || pending.contains(s.id) }
+    func owns(_ s: Service) -> Bool { jobs[s.id] != nil || pending[s.id] != nil }
     func status(_ s: Service) -> ServiceInfo { info[s.id] ?? ServiceInfo(state: .checking) }
     func service(for b: Binding) -> Service? {
         services.first { s in s.port == b.port && (b.matches(s) || (owns(s) && status(s).state == .running)) }
+    }
+
+    func manualRefresh() {
+        refresh()
+        NotificationCenter.default.post(name: .init("Portside.RefreshStartup"), object: nil)
     }
 
     func refresh() {
@@ -122,21 +170,28 @@ final class Store: ObservableObject {
 
     private func receive(_ sample: SystemSnapshot) {
         snapshot = sample
+        visibleProcesses = sample.processes.values.filter { $0.uid == getuid() && $0.pid > 1 }
         ports = sample.bindings()
         pressure = sample.pressure
         swap = sample.swapBytes
         lastUpdate = Date()
         if let error = sample.error, error != readError { issue = error }
         readError = sample.error
+        var restarting = [Service]()
         for (port, date) in stopping {
             if !ports.contains(where: { $0.port == port }) && !services.contains(where: { $0.port == port && owns($0) }) {
                 stopping.removeValue(forKey: port)
+                if let s = restartWhenFree.removeValue(forKey: port) { restarting.append(s) }
             } else if Date().timeIntervalSince(date) > 9 {
                 stopping.removeValue(forKey: port)
+                restartWhenFree.removeValue(forKey: port)
                 issue = "Port \(port) is still busy. Inspect the process or its terminal. No forced stop was sent."
             }
         }
         recompute()
+        for s in restarting where !isQuitting && services.contains(s) {
+            if sample.error == nil { start(s) }
+        }
     }
 
     private func recompute() {
@@ -145,7 +200,7 @@ final class Store: ObservableObject {
             let port = ports.first { $0.port == s.port }
             let job = jobs[s.id]
             if stopping[s.port] != nil { next[s.id] = ServiceInfo(state: .stopping) }
-            else if pending.contains(s.id) { next[s.id] = ServiceInfo(state: .starting) }
+            else if pending[s.id] != nil { next[s.id] = ServiceInfo(state: .starting) }
             else if let job {
                 let members = snapshot?.descendants(of: job.pid) ?? []
                 let owned = port?.owners.contains { p in members.contains { $0.pid == p.pid } || p.group == job.pid } ?? false
@@ -188,8 +243,8 @@ final class Store: ObservableObject {
         else { values.append(s) }
         try persist(values)
         failures.remove(s.id)
-        logs[s.id] = nil
-        page = .services
+        clear(s)
+        if case .project = page { page = .project(s.project) } else { page = .services }
         selected = s.id
         refresh()
     }
@@ -198,7 +253,7 @@ final class Store: ObservableObject {
         guard !owns(s), confirm("Remove \(s.name)?", "Only the saved shortcut will be removed. Files and running processes will stay untouched.", "Remove") else { return }
         do {
             try persist(services.filter { $0.id != s.id })
-            logs[s.id] = nil
+            clear(s)
             failures.remove(s.id)
             if inSection.isEmpty { page = .services }
             selected = inSection.first?.id
@@ -207,16 +262,19 @@ final class Store: ObservableObject {
 
     func start(_ s: Service) {
         guard !isQuitting, !owns(s), services.contains(s), [.stopped, .failed].contains(status(s).state) else { return }
-        pending.insert(s.id)
+        let request = UUID()
+        pending[s.id] = request
         failures.remove(s.id)
         logs[s.id] = ""
+        append("Starting on port \(s.port)…\n", to: s.id)
         recompute()
         queue.async {
             let fresh = Telemetry.sample()
             let unavailable = fresh.listeners.contains { $0.port == s.port } || Telemetry.portUnavailable(s.port)
             DispatchQueue.main.async {
                 self.receive(fresh)
-                self.pending.remove(s.id)
+                guard self.pending[s.id] == request else { return }
+                self.pending.removeValue(forKey: s.id)
                 guard !self.isQuitting else { self.recompute(); return }
                 if let error = fresh.error { self.fail(s, error); return }
                 if unavailable { self.fail(s, "Port \(s.port) is already in use. Check Listening ports or choose another port."); return }
@@ -251,14 +309,48 @@ final class Store: ObservableObject {
             stopRequested.insert(s.id)
             job.stop()
             recompute()
+        } else if pending.removeValue(forKey: s.id) != nil {
+            append("Start cancelled.\n", to: s.id)
+            recompute()
         } else if let b = status(s).external { stopExternal(b) }
+    }
+
+    var canStartProject: Bool { inSection.contains { [.stopped, .failed].contains(status($0).state) } }
+    var canStopProject: Bool { inSection.contains { owns($0) || status($0).state == .running } }
+
+    func startProject() {
+        guard case .project = page else { return }
+        showProjectLogs = true
+        for service in inSection { start(service) }
+    }
+
+    func stopProject() {
+        guard case .project = page else { return }
+        let targets = inSection.filter { owns($0) || status($0).external != nil }
+        let external = targets.compactMap { status($0).external }
+        let owned = targets.compactMap { s in jobs[s.id].map { (s, $0.pid) } }
+        for s in targets where pending[s.id] != nil { stop(s) }
+        for (s, pid) in owned where jobs[s.id]?.pid == pid { stop(s) }
+        for binding in external { stopExternal(binding) }
+    }
+
+    func inspect(_ service: Service, logs: Bool = false) {
+        selected = service.id
+        showProjectLogs = false
+        expandLogs = false
+        inspectorTab = logs ? 1 : 0
+    }
+
+    func restartHere(_ s: Service) {
+        guard let b = status(s).external, b.matches(s), services.contains(s), stopping[b.port] == nil else { return }
+        let message = "This interrupts the existing server on port \(s.port). Once the port is free, Portside will run the saved command and show new output. Previous logs stay in the original terminal.\n\n\(s.shortFolder)\n\(s.command)"
+        guard confirm("Restart \(s.name) in Portside?", message, "Restart here") else { return }
+        restartWhenFree[s.port] = s
+        stopExternal(b)
     }
 
     func stopExternal(_ b: Binding) {
         guard b.isDevelopment, stopping[b.port] == nil else { return }
-        let pids = b.family.map { String($0.pid) }.joined(separator: ", ")
-        let message = "This server started outside Portside. Send a termination request to \(b.name) and its development processes?\n\n\((b.folder as NSString).abbreviatingWithTildeInPath)\nPIDs \(pids)"
-        guard confirm("Stop server on port \(b.port)?", message, "Stop server") else { return }
         stopping[b.port] = Date()
         recompute()
         queue.async {
@@ -266,6 +358,7 @@ final class Store: ObservableObject {
             catch {
                 DispatchQueue.main.async {
                     self.stopping.removeValue(forKey: b.port)
+                    self.restartWhenFree.removeValue(forKey: b.port)
                     self.issue = error.localizedDescription
                     self.recompute()
                 }
@@ -278,12 +371,37 @@ final class Store: ObservableObject {
         for s in services where jobs[s.id] != nil { stop(s) }
     }
 
-    private func append(_ chunk: String, to id: UUID) {
+    private func append(_ chunk: String, to id: UUID, at date: Date = Date()) {
         let plain = chunk.replacingOccurrences(of: "\u{1B}\\[[0-?]*[ -/]*[@-~]", with: "", options: .regularExpression)
             .replacingOccurrences(of: "\r", with: "")
         logs[id] = String(((logs[id] ?? "") + plain).suffix(32000))
+        // A pipe read can end mid-line. Keep a partial line per service across reads.
+        guard !plain.isEmpty else { return }
+        var rows = events
+        let parts = plain.suffix(32000).split(separator: "\n", omittingEmptySubsequences: false)
+        for i in parts.indices.suffix(800) {
+            let done = i < parts.count - 1
+            if parts[i].isEmpty && !done { continue }
+            if i == 0, let index = rows.lastIndex(where: { $0.serviceID == id && !$0.complete }) {
+                rows[index].text = String((rows[index].text + parts[i]).suffix(2048))
+                rows[index].complete = done
+            } else if !parts[i].isEmpty {
+                nextEvent += 1
+                rows.append(ProjectLine(id: nextEvent, serviceID: id, time: date,
+                                        text: String(parts[i].prefix(2048)), complete: done))
+            }
+        }
+        events = Array(rows.suffix(800))
     }
-    func clear(_ s: Service) { logs[s.id] = nil }
+
+    func clear(_ s: Service) {
+        logs[s.id] = nil
+        events.removeAll { $0.serviceID == s.id }
+    }
+    func clearProject() {
+        guard case .project = page else { return }
+        for s in inSection { clear(s) }
+    }
     private func fail(_ s: Service, _ reason: String) {
         failures.insert(s.id)
         append(reason + "\n", to: s.id)

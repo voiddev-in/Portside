@@ -4,7 +4,7 @@ import SwiftUI
 struct Inspector: View {
     @ObservedObject var store: Store
     let service: Service
-    @State private var tab = 0
+
     private var info: ServiceInfo { store.status(service) }
 
     var body: some View {
@@ -18,7 +18,7 @@ struct Inspector: View {
                         .help("Started outside Portside")
                 }
                 Spacer()
-                Picker("Inspector", selection: $tab) {
+                Picker("Inspector", selection: $store.inspectorTab) {
                     Text("Details").tag(0)
                     Text("Logs").tag(1)
                     Text("Processes").tag(2)
@@ -33,16 +33,16 @@ struct Inspector: View {
                 IconButton(symbol: "trash", label: "Remove shortcut") { store.remove(service) }.disabled(store.owns(service))
             }.padding(.vertical, 12)
             Group {
-                switch tab {
+                switch store.inspectorTab {
                 case 1: logView
                 case 2: processes
                 default: details
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.padding(.horizontal, 23).padding(.bottom, 18).frame(height: 215)
+        }.padding(.horizontal, 23).padding(.bottom, 18).frame(height: store.expandLogs ? nil : 215)
             .background(chip.opacity(0.36))
-            .onChange(of: service.id) { tab = 0 }
-            .onChange(of: info.state) { if info.state == .failed || info.state == .waiting { tab = 1 } }
+            .onChange(of: store.inspectorTab) { if store.inspectorTab != 1 { store.expandLogs = false } }
+            .onChange(of: info.state) { if info.state == .failed || info.state == .waiting { store.inspectorTab = 1 } }
     }
 
     private var details: some View {
@@ -59,7 +59,7 @@ struct Inspector: View {
     }
 
     private var hint: String {
-        if info.external != nil { return "Started outside Portside. Stopping requires confirmation. Logs stay in the original terminal." }
+        if info.external != nil { return "Started outside Portside. Choose Logs to restart here and capture new output." }
         switch info.state {
         case .blocked: return "Another process owns this port. Select Inspect to see it."
         case .failed: return "The command failed. Check Logs for details."
@@ -82,17 +82,26 @@ struct Inspector: View {
     }
 
     private var logView: some View {
-        let text = store.logs[service.id] ?? ""
+        let text = info.external != nil ? "" : (store.logs[service.id] ?? "")
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("Session output").font(.caption).foregroundStyle(.secondary)
                 Spacer()
+                if info.external != nil {
+                    Button("Restart here") { store.restartHere(service) }.help("Stop this server and run the saved command in Portside")
+                }
+                if text.localizedCaseInsensitiveContains("permission denied") || text.localizedCaseInsensitiveContains("operation not permitted") {
+                    Button("Permission guide") { GuidePanel.shared.show(.folders, settings: true) }
+                }
+                IconButton(symbol: store.expandLogs ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", label: "Toggle expanded logs") {
+                    store.expandLogs.toggle()
+                }
                 Button("Copy") { copyText(text) }.disabled(text.isEmpty)
                 Button("Clear") { store.clear(service) }.disabled(text.isEmpty)
             }.controlSize(.small)
             ScrollViewReader { reader in
                 ScrollView {
-                    Text(text.isEmpty ? (info.external == nil ? "Output will appear when the command prints to stdout or stderr." : "See the original terminal for this server’s output.") : text)
+                    Text(text.isEmpty ? (info.external == nil ? "Output will appear when the command prints to stdout or stderr." : "This server started in another terminal. Restart here to capture new logs. Earlier output stays in that terminal.") : text)
                         .font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading).padding(10)
                     Color.clear.frame(height: 1).id("end")

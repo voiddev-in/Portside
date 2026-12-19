@@ -72,9 +72,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.refresh()
     }
     @objc private func add() { show(); if store.editor == nil { store.add() } }
-    @objc private func refresh() { store.refresh() }
+    @objc private func refresh() { store.manualRefresh() }
     @objc private func services() { show(); store.page = .services }
     @objc private func ports() { show(); store.page = .ports }
+    @objc private func processes() { show(); store.page = .processes }
+    @objc private func startup() { show(); store.page = .startup }
     @objc private func find() { show(); NotificationCenter.default.post(name: .init("Portside.Find"), object: nil) }
     @objc private func toggle(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? UUID, let s = store.services.first(where: { $0.id == id }) else { return }
@@ -89,15 +91,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
         item(menu, "Open Portside", #selector(show))
         item(menu, "Listening ports", #selector(ports))
+        item(menu, "Running processes", #selector(processes))
+        item(menu, "Startup", #selector(startup))
         menu.addItem(.separator())
-        for s in store.services {
-            let status = store.status(s).state
-            let start = status == .stopped || status == .failed
-            let title = start ? "Start" : (status == .running ? "Stop" : status.rawValue)
-            let m = item(menu, "\(title)  \(s.name)   ·   \(s.port)", #selector(toggle(_:)))
-            m.identifier = .init(start ? "start" : "stop")
-            m.representedObject = s.id
-            if !(start || status == .running) { m.action = nil }
+        for project in store.projects {
+            menu.addItem(NSMenuItem.sectionHeader(title: project))
+            for s in store.services where s.project == project {
+                let status = store.status(s).state
+                let start = status == .stopped || status == .failed
+                let title = start ? "Start" : (status == .running ? "Stop" : status.rawValue)
+                let m = item(menu, "\(title)  \(s.name)   ·   \(s.port)", #selector(toggle(_:)))
+                m.identifier = .init(start ? "start" : "stop")
+                m.representedObject = s.id
+                if !(start || status == .running) { m.action = nil }
+            }
         }
         if !store.services.isEmpty { menu.addItem(.separator()) }
         item(menu, "Add service…", #selector(add))
@@ -133,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let view = submenu("View")
         item(view, "All services", #selector(services), "1")
         item(view, "Listening ports", #selector(ports), "2")
+        item(view, "Running processes", #selector(processes), "3")
+        item(view, "Startup", #selector(startup), "4")
         item(view, "Find", #selector(find), "f")
         item(view, "Refresh", #selector(refresh), "r")
         let windows = submenu("Window")

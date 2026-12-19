@@ -7,6 +7,7 @@ enum Checks {
         do {
             guard CommandLine.arguments.count == 2 else { throw PortsideError("Run ./test.sh.") }
             try run(folder: CommandLine.arguments[1])
+            try projectChecks(folder: CommandLine.arguments[1])
             print("Passed launch, logging, listener detection, stop safeguards and shutdown.")
         } catch {
             fputs("Failed: \(error.localizedDescription)\n", stderr)
