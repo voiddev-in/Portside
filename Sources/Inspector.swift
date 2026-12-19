@@ -9,7 +9,6 @@ struct Inspector: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
             HStack(spacing: 8) {
                 Text(service.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                 if info.external != nil {
@@ -39,7 +38,7 @@ struct Inspector: View {
                 default: details
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.padding(.horizontal, 23).padding(.bottom, 18).frame(height: store.expandLogs ? nil : 215)
+        }.padding(.horizontal, 23).padding(.bottom, 18)
             .background(chip.opacity(0.36))
             .onChange(of: store.inspectorTab) { if store.inspectorTab != 1 { store.expandLogs = false } }
             .onChange(of: info.state) { if info.state == .failed || info.state == .waiting { store.inspectorTab = 1 } }

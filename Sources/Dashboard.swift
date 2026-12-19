@@ -72,13 +72,7 @@ struct Dashboard: View {
                     empty
                 } else {
                     if case .project = store.page { ProjectBar(store: store) }
-                    if !store.expandLogs { ServiceTable(store: store) }
-                    if store.showProjectLogs {
-                        ProjectLogs(store: store).id(store.page)
-                            .frame(height: store.expandLogs ? nil : 274)
-                    } else if let s = store.active {
-                        Inspector(store: store, service: s)
-                    }
+                    ServicePanes(store: store)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(panel)
         }.ignoresSafeArea()
