@@ -14,10 +14,11 @@ The downloadable app uses an ad hoc signature and has no Apple notarization. mac
 
 ### Homebrew
 
-Use the project’s custom tap. These commands install the same universal DMG.
+Review [the cask](Casks/portside.rb) before trusting it. The commands below use the project’s own tap and install the same universal DMG. Skip the trust command if your older Homebrew version does not provide it.
 
 ```sh
 brew tap voiddev-in/portside https://github.com/voiddev-in/Portside.git
+brew trust --cask voiddev-in/portside/portside
 brew install --cask voiddev-in/portside/portside
 ```
 

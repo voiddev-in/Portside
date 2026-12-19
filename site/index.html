@@ -70,8 +70,9 @@
       </article>
       <article id="homebrew">
         <h3><svg><use href="#terminal"/></svg> Homebrew</h3>
-        <p>Add our custom tap and install the cask in Terminal.</p>
+        <p>Review the <a href="https://github.com/voiddev-in/Portside/blob/main/Casks/portside.rb">cask</a> before trusting it. Older Homebrew versions can skip the trust command.</p>
         <div class="code"><pre><code id="commands">brew tap voiddev-in/portside https://github.com/voiddev-in/Portside.git
+brew trust --cask voiddev-in/portside/portside
 brew install --cask voiddev-in/portside/portside</code></pre>
           <button id="copy-button" aria-label="Copy Homebrew commands"><svg><use href="#copy"/></svg> <span aria-live="polite">Copy</span></button>
         </div>
