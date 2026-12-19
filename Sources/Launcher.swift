@@ -172,7 +172,9 @@ final class ServiceJob {
         env["TERM"] = "dumb"
         env["PYTHONUNBUFFERED"] = "1"
         let shell = "/bin/zsh"
-        var args = [shell, "-f", "-c", command].map { strdup($0) } + [nil]
+        let arguments: [String] = [shell, "-f", "-c", command]
+        var args = arguments.map { argument in argument.withCString { strdup($0) } }
+        args.append(nil)
         var vars = env.map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { (args + vars).forEach { free($0) } }
         var child: Int32 = 0
