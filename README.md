@@ -2,7 +2,7 @@
 
 **Start a project, follow its logs and find what’s using a port.** Portside is a native macOS app for managing local development servers from a window or the menu bar.
 
-[Website](https://voiddev-in.github.io/Portside/) · [Download for Mac](https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg?download=1) · [Homebrew](#homebrew) · [Build and run](#build-and-run) · [First project](#first-project) · [Ports and processes](#ports-and-processes) · [Startup](#startup) · [Permissions](#permissions) · [Contributing](#contributing)
+[Website](https://portside.voiddev.in) · [Download for Mac](https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg?download=1) · [Homebrew](#homebrew) · [Build and run](#build-and-run) · [First project](#first-project) · [Ports and processes](#ports-and-processes) · [Startup](#startup) · [Permissions](#permissions) · [Contributing](#contributing)
 
 ![Portside showing services grouped under two projects, each with CPU, memory, status, port and an individual start or stop button](Docs/services.png)
 

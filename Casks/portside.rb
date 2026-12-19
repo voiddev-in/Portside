@@ -5,7 +5,7 @@ cask "portside" do
   url "https://github.com/voiddev-in/Portside/releases/download/v#{version}/Portside-#{version}-universal.dmg?download=1"
   name "Portside"
   desc "Manage local development servers, project logs, ports and startup services"
-  homepage "https://voiddev-in.github.io/Portside/"
+  homepage "https://portside.voiddev.in/"
 
   depends_on macos: :sonoma
 
