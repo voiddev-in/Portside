@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Portside is a free, open-source macOS app for managing local servers, project logs, ports and startup services. Download for Apple silicon and Intel.">
+  <meta name="theme-color" content="#f9fbfc">
+  <meta property="og:title" content="Portside for Mac">
+  <meta property="og:description" content="Start a project, follow its logs and see what’s using a port.">
+  <meta property="og:image" content="https://voiddev-in.github.io/Portside/assets/project.png">
+  <title>Portside — Local server manager for Mac</title>
+  <link rel="icon" href="portside.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="terminal" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6.5 9 3 3-3 3m6 0h5"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+</svg>
+<header>
+  <a class="brand" href="./"><img width="44" height="44" src="portside.png" alt="">Portside</a>
+  <nav aria-label="Main">
+    <a href="#tour">Features</a><a href="#install">Install</a>
+    <a href="https://github.com/voiddev-in/Portside">GitHub <svg><use href="#external"/></svg></a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <a class="release" href="https://github.com/voiddev-in/Portside/releases/tag/v1.1.1"><span></span>Portside 1.1.1 <i></i> Free &amp; open source <svg><use href="#external"/></svg></a>
+    <h1>Local servers, <em>one click away.</em></h1>
+    <p>Start a whole project, follow its logs and find what’s using a port. All from one native Mac app.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg" download><svg><use href="#download"/></svg>Download for Mac</a>
+      <a class="btn secondary" href="#homebrew"><svg><use href="#terminal"/></svg>Install with Homebrew</a>
+    </div>
+    <div class="compat">macOS 14+ <b>·</b> Apple silicon &amp; Intel <b>·</b> <a href="#install">First-open guide</a></div>
+  </section>
+  <section id="tour" aria-label="Explore Portside">
+    <svg id="waves" viewBox="0 0 1520 680" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="switcher" role="group" aria-label="Select a screenshot">
+      <button data-view="services" aria-pressed="true">Services</button>
+      <button data-view="project" aria-pressed="false">Project logs</button>
+      <button data-view="ports" aria-pressed="false">Ports</button>
+      <button data-view="activity" aria-pressed="false">Processes</button>
+      <button data-view="startup" aria-pressed="false">Startup</button>
+    </div>
+    <figure>
+      <a id="full" href="assets/services.png" aria-label="View full size screenshot">
+        <div id="preview"><span class="traffic"><i></i><i></i><i></i></span>
+        <img src="assets/services.png" width="2220" height="1584" id="screen" alt="Portside services grouped by project with port numbers, CPU and memory usage"></div>
+      </a>
+      <figcaption aria-live="polite">Start or stop servers by project and compare their CPU and memory use.</figcaption>
+    </figure>
+  </section>
+  <section id="install">
+    <div class="eyebrow">INSTALLATION</div>
+    <h2>Get Portside on your Mac.</h2>
+    <div class="options">
+      <article>
+        <h3><svg><use href="#download"/></svg> Disk image</h3>
+        <ol>
+          <li><a href="https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg">Download the universal DMG</a> and open it.</li>
+          <li>Drag Portside to Applications and eject the disk image.</li>
+          <li>Open Portside and choose <strong>Add service</strong>.</li>
+        </ol>
+        <a class="more" href="https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg.sha256">SHA-256 checksum <svg><use href="#external"/></svg></a>
+      </article>
+      <article id="homebrew">
+        <h3><svg><use href="#terminal"/></svg> Homebrew</h3>
+        <p>Add our custom tap and install the cask in Terminal.</p>
+        <div class="code"><pre><code id="commands">brew tap voiddev-in/portside https://github.com/voiddev-in/Portside.git
+brew install --cask voiddev-in/portside/portside</code></pre>
+          <button id="copy-button" aria-label="Copy Homebrew commands"><svg><use href="#copy"/></svg> <span aria-live="polite">Copy</span></button>
+        </div>
+      </article>
+    </div>
+    <aside><strong>Opening Portside for the first time</strong>
+      <p>This build is ad hoc signed and hasn’t been notarized by Apple. macOS may block it. Review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a> before opening it, or <a href="https://github.com/voiddev-in/Portside#build-and-run">build from source</a>.</p>
+    </aside>
+  </section>
+</main>
+<footer>
+  <a class="brand" href="./"><img src="portside.png" width="32" height="32" alt="">Portside</a>
+  <nav aria-label="Resources"><a href="https://github.com/voiddev-in/Portside/blob/main/LICENSE">MIT license</a><a href="https://github.com/voiddev-in/Portside/releases">Releases</a><a href="https://github.com/voiddev-in/Portside/issues">Issues <svg><use href="#external"/></svg></a></nav>
+</footer>
+</body>
+</html>
