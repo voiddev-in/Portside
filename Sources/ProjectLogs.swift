@@ -46,7 +46,6 @@ struct ProjectLogs: View {
         }
         let external = items.filter { store.status($0).external != nil && (serviceID == nil || $0.id == serviceID) }
         VStack(alignment: .leading, spacing: 10) {
-            Divider()
             HStack(spacing: 9) {
                 Text("Project logs").font(.system(size: 14, weight: .semibold))
                 Picker("Log source", selection: $serviceID) {
@@ -98,9 +97,12 @@ struct ProjectLogs: View {
                     }.font(.system(size: 12, design: .monospaced)).padding(13)
                 }.background(chip, in: RoundedRectangle(cornerRadius: 10))
                     .onAppear { reader.scrollTo("last") }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+                        if follow { reader.scrollTo("last") }
+                    }
                     .onChange(of: lines.last?.id) { if follow { reader.scrollTo("last") } }
                     .onChange(of: follow) { if follow { reader.scrollTo("last") } }
             }
-        }.padding(.horizontal, 23).padding(.bottom, 16).background(chip.opacity(0.4))
+        }.padding(.horizontal, 23).padding(.top, 10).padding(.bottom, 16).background(chip.opacity(0.4))
     }
 }
