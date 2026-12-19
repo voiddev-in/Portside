@@ -8,16 +8,13 @@ button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
 .icons{position:absolute;width:0;height:0}
 svg:not(.icons):not(#waves){width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header,footer{display:flex;align-items:center;justify-content:space-between;width:min(1120px,91%);margin:auto;padding:21px 0}
-.brand,nav,nav a,.btn,.release,.more,h3,#copy-button{display:inline-flex;align-items:center;justify-content:center}
+.brand,nav,nav a,.btn,.more,h3,#copy-button{display:inline-flex;align-items:center;justify-content:center}
 .brand{gap:7px;font-weight:750;font-size:23px;letter-spacing:-.9px}
 .brand img{display:block}
 nav{gap:32px;font-size:14px;letter-spacing:-.15px;font-weight:550;color:#364957}
 nav a{gap:3px}
 nav a:hover,.more:hover,.compat a:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
 .hero{text-align:center;padding:clamp(42px,5.5vw,84px) 16px 0}
-.release{font-size:12px;font-weight:550;letter-spacing:.04px;line-height:17px;padding:6px 11px 6px 13px;gap:8px;color:#28665f;background:#eff9f7;border:1px solid #d1eae4;border-radius:60px}
-.release span{height:7px;width:7px;box-shadow:0 0 0 3px #d5f3ea;background:#00a879;border-radius:50%}
-.release i{border-right:1px solid #b8d7d4;height:12px}
 h1,h2{font-weight:730;text-wrap:balance}
 h1{font-size:clamp(47px,5.6vw,84px);letter-spacing:-.046em;line-height:1.06;margin:23px auto 17px}
 em{font-style:normal;color:var(--green)}
