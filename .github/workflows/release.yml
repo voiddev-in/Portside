@@ -3,6 +3,13 @@ name: Publish macOS disk image
 on:
   push:
     tags: ['v*.*.*']
+    branches: ['release/v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing version tag to publish
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,13 +19,21 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 18
     steps:
+      - name: Resolve the published source tag
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          tag="${REQUESTED:-${GITHUB_REF_NAME#release/}}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - name: Match the Git tag to the app version
         run: |
           version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$RELEASE_TAG" = "v$version"
       - name: Test disposable local services
         run: ./test.sh
       - name: Build, mount and verify the universal DMG
@@ -27,5 +42,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" .build/release/*.dmg .build/release/*.sha256 \
-            --verify-tag --title "Portside $GITHUB_REF_NAME" --notes-file Docs/Release.md
+          gh release create "$RELEASE_TAG" .build/release/*.dmg .build/release/*.sha256 \
+            --verify-tag --title "Portside $RELEASE_TAG" --notes-file Docs/Release.md
