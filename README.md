@@ -2,9 +2,26 @@
 
 **Start a project, follow its logs and find what’s using a port.** Portside is a native macOS app for managing local development servers from a window or the menu bar.
 
-[Build and run](#build-and-run) · [First project](#first-project) · [Ports and processes](#ports-and-processes) · [Startup](#startup) · [Permissions](#permissions) · [Contributing](#contributing)
+[Website](https://voiddev-in.github.io/Portside/) · [Download for Mac](https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg?download=1) · [Homebrew](#homebrew) · [Build and run](#build-and-run) · [First project](#first-project) · [Ports and processes](#ports-and-processes) · [Startup](#startup) · [Permissions](#permissions) · [Contributing](#contributing)
 
 ![Portside showing services grouped under two projects, each with CPU, memory, status, port and an individual start or stop button](Docs/services.png)
+
+## Install on macOS 14 or later
+
+[Download Portside 1.1.1](https://github.com/voiddev-in/Portside/releases/download/v1.1.1/Portside-1.1.1-universal.dmg?download=1) for Apple silicon or Intel. Open the disk image, drag Portside to Applications and eject the volume. The [release](https://github.com/voiddev-in/Portside/releases/tag/v1.1.1) includes a SHA-256 checksum.
+
+The downloadable app uses an ad hoc signature and has no Apple notarization. macOS may block it on first launch. Read [Apple’s guidance](https://support.apple.com/en-us/102445) or build it yourself.
+
+### Homebrew
+
+Use the project’s custom tap. These commands install the same universal DMG.
+
+```sh
+brew tap voiddev-in/portside https://github.com/voiddev-in/Portside.git
+brew install --cask voiddev-in/portside/portside
+```
+
+If you previously installed a copy by hand, quit it when convenient and move that copy out of Applications before installing with Homebrew. Service profiles live outside the app bundle.
 
 ## Build and run
 
@@ -93,6 +110,12 @@ Recent service output and a bounded combined log are kept in memory. Review logs
 Run `./test.sh` before submitting a change. The checks use temporary loopback servers and Python 3. They exercise process identity, port matching, project isolation, log capture, launch cancellation and shutdown. Startup tests use synthetic input.
 
 All images above use fictional services and logs. Run `./scripts/screenshots.sh` in a macOS graphical session to render the app’s views with the sample data in [Tools/Screenshots.swift](Tools/Screenshots.swift). The renderer does not capture your desktop.
+
+## Packaging and website
+
+Run `./scripts/dmg.sh` on macOS with Xcode 26 or newer to build the two architectures, create a disk image, verify it and generate a checksum in `.build/release`. The release workflow checks the version against the Git tag and runs the tests before publishing.
+
+The website lives in [site](site/). Run `./scripts/site.sh` and serve `.build/site` locally to preview it. The `gh-pages` branch contains the published static files. When updating the release, use the published DMG’s SHA-256 in [the Homebrew cask](Casks/portside.rb) and update the download links in the site and README.
 
 ## License
 

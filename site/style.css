@@ -1,0 +1,94 @@
+:root{--ink:#122938;--quiet:#526773;--green:#00786f;--stroke:#d9e4e9;--page:#f9fbfc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,pre{margin:0}
+body{background:linear-gradient(180deg,#fff 0%,#f2fafa 29%,#f8fbfc 63%,#fff 100%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:0}
+:focus-visible{outline:3px solid #159bac;outline-offset:5px}
+.icons{position:absolute;width:0;height:0}
+svg:not(.icons):not(#waves){width:1.2em;height:1.2em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header,footer{display:flex;align-items:center;justify-content:space-between;width:min(1120px,91%);margin:auto;padding:21px 0}
+.brand,nav,nav a,.btn,.release,.more,h3,#copy-button{display:inline-flex;align-items:center;justify-content:center}
+.brand{gap:7px;font-weight:750;font-size:23px;letter-spacing:-.9px}
+.brand img{display:block}
+nav{gap:32px;font-size:14px;letter-spacing:-.15px;font-weight:550;color:#364957}
+nav a{gap:3px}
+nav a:hover,.more:hover,.compat a:hover{color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.hero{text-align:center;padding:clamp(42px,5.5vw,84px) 16px 0}
+.release{font-size:12px;font-weight:550;letter-spacing:.04px;line-height:17px;padding:6px 11px 6px 13px;gap:8px;color:#28665f;background:#eff9f7;border:1px solid #d1eae4;border-radius:60px}
+.release span{height:7px;width:7px;box-shadow:0 0 0 3px #d5f3ea;background:#00a879;border-radius:50%}
+.release i{border-right:1px solid #b8d7d4;height:12px}
+h1,h2{font-weight:730;text-wrap:balance}
+h1{font-size:clamp(47px,5.6vw,84px);letter-spacing:-.046em;line-height:1.06;margin:23px auto 17px}
+em{font-style:normal;color:var(--green)}
+.hero p{font-size:clamp(17px,1.48vw,21px);line-height:1.48;letter-spacing:-.02em;max-width:545px;margin:0 auto;color:var(--quiet);text-wrap:balance}
+.actions{display:flex;align-items:center;justify-content:center;gap:12px;margin:29px auto 15px}
+.btn{gap:9px;padding:0 22px;height:50px;border-radius:13px;font-size:16px;font-weight:620;letter-spacing:-.25px;transition:transform .18s,background-color .18s}
+.btn:hover{transform:translateY(-2px)}
+.primary{color:white;background:var(--green);box-shadow:inset 0 1px #ffffff26,0 5px 12px #00625721}
+.primary:hover{background:#00665e}
+.secondary{background:white;border:1px solid #cbdadf;box-shadow:0 2px 3px #0e34410a}
+.compat{font-size:13px;color:var(--quiet);line-height:1.6}
+.compat b{padding:0 5px}
+.compat a{text-decoration:underline;text-decoration-color:#bfd1d1;text-underline-offset:3px}
+#tour{position:relative;text-align:center;isolation:isolate;overflow:hidden;padding:48px 0 78px;scroll-margin-top:-22px}
+#waves{position:absolute;z-index:-1;width:100%;height:82%;top:0;left:0;stroke:#00a0a5;stroke-width:1.05;fill:none;opacity:.18;pointer-events:none}
+.switcher{margin:0 auto 22px;display:inline-flex;gap:2px;padding:4px;border:1px solid #d6e5e7;background:#ebf2f4e6;border-radius:13px}
+.switcher button{font-size:14px;line-height:1.2;font-weight:550;letter-spacing:-.18px;color:var(--quiet);padding:9px 17px;border-radius:9px}
+.switcher button[aria-pressed=true]{background:white;color:var(--green);box-shadow:0 1px 4px #17374924}
+.switcher button:hover{color:var(--green)}
+figure{width:min(970px,89%);margin:auto}
+#full{display:block;cursor:zoom-in}
+#preview{position:relative;border-radius:clamp(8px,1.4vw,19px);overflow:hidden;box-shadow:0 0 0 1px #19364b1f,0 4px 10px #1c404511,0 22px 54px -8px #12374332;background:#eef4f5}
+#screen{display:block;width:100%;height:auto}
+.traffic{position:absolute;top:2.03%;left:1.57%;display:flex;gap:.65%;width:100%}
+.traffic i{width:1.05%;aspect-ratio:1;border-radius:50%;background:#ff6058;box-shadow:inset 0 0 0 .6px #0001}
+.traffic i:nth-child(2){background:#ffbd44}.traffic i:last-child{background:#27c941}
+figcaption{margin:29px auto 0;font-size:15px;letter-spacing:-.1px;color:var(--quiet);line-height:1.5;max-width:90%}
+#install{width:min(970px,90%);margin:auto;padding:35px 0 90px}
+.eyebrow{font-size:12px;letter-spacing:.13em;font-weight:700;color:var(--green)}
+h2{font-size:clamp(34px,4vw,51px);letter-spacing:-.038em;margin:8px 0 29px}
+.options{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px}
+article{border:1px solid var(--stroke);border-radius:18px;background:#fff;padding:27px;min-width:0;scroll-margin-top:30px}
+h3{font-size:22px;letter-spacing:-.65px;gap:10px;justify-content:flex-start;margin-bottom:13px}
+h3 svg{color:var(--green)}
+article p,ol,aside p{font-size:15px;line-height:1.6;color:var(--quiet);margin:0}
+ol{padding-left:19px}
+li{padding-left:2px;margin:5px 0}
+li::marker{color:var(--green);font-weight:650}
+#install a{color:var(--green);font-weight:550;text-decoration:underline;text-underline-offset:3px}
+#install .more{text-decoration:none;font-size:14px;gap:3px;margin-top:16px}
+.code{margin-top:14px;background:#112935;color:#ddf4f1;border-radius:12px;padding:14px 15px 10px}
+pre{font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+#copy-button{color:#a2e9da;font-size:13px;gap:6px;padding:6px 0;margin-top:6px}
+aside{margin:24px 0 0;padding:4px 0 4px 18px;border-left:3px solid #95cfc6}
+aside p{margin-top:5px}
+footer{border-top:1px solid var(--stroke);padding:24px 0 34px}
+footer .brand{font-size:18px}
+@media(max-width:800px){
+  .options{grid-template-columns:1fr}
+  .switcher button{padding:9px 12px;font-size:13px}
+  h1 em{display:block}
+  #tour{padding-bottom:36px}
+  .hero p{max-width:445px}
+}
+@media(max-width:580px){
+  header{padding:15px 0}
+  .brand{font-size:20px;gap:4px}.brand img{width:35px;height:auto}
+  nav{font-size:13px;gap:16px}
+  nav a:first-child{display:none}
+  .hero{padding-top:34px}
+  h1{font-size:clamp(36px,9.8vw,49px);margin-top:19px}
+  .hero p{font-size:16px;max-width:350px}
+  .actions{flex-direction:column;gap:10px;margin-top:23px}
+  .btn{width:min(320px,96%);height:47px;font-size:15px}
+  .compat{font-size:12px}
+  #tour{padding-top:34px}
+  .switcher{width:96%;gap:0;justify-content:space-around;margin-bottom:14px}
+  .switcher button{font-size:clamp(10px,2.8vw,13px);padding:10px 1.35vw}
+  figure{width:94%}
+  figcaption{font-size:14px;margin-top:22px}
+  #install{padding-top:20px;padding-bottom:45px}
+  article{padding:20px}h2{margin-bottom:23px}
+}
+@media(prefers-reduced-motion:reduce){.btn{transition:none}.btn:hover{transform:none}}
