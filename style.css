@@ -19,7 +19,7 @@ nav a:hover,.more:hover,.compat a:hover{color:var(--green);text-decoration:under
 .release span{height:7px;width:7px;box-shadow:0 0 0 3px #d5f3ea;background:#00a879;border-radius:50%}
 .release i{border-right:1px solid #b8d7d4;height:12px}
 h1,h2{font-weight:730;text-wrap:balance}
-h1{font-size:clamp(47px,5.6vw,84px);letter-spacing:-.061em;line-height:1.06;margin:23px auto 17px}
+h1{font-size:clamp(47px,5.6vw,84px);letter-spacing:-.046em;line-height:1.06;margin:23px auto 17px}
 em{font-style:normal;color:var(--green)}
 .hero p{font-size:clamp(17px,1.48vw,21px);line-height:1.48;letter-spacing:-.02em;max-width:545px;margin:0 auto;color:var(--quiet);text-wrap:balance}
 .actions{display:flex;align-items:center;justify-content:center;gap:12px;margin:29px auto 15px}
@@ -47,7 +47,7 @@ figure{width:min(970px,89%);margin:auto}
 figcaption{margin:29px auto 0;font-size:15px;letter-spacing:-.1px;color:var(--quiet);line-height:1.5;max-width:90%}
 #install{width:min(970px,90%);margin:auto;padding:35px 0 90px}
 .eyebrow{font-size:12px;letter-spacing:.13em;font-weight:700;color:var(--green)}
-h2{font-size:clamp(34px,4vw,51px);letter-spacing:-.05em;margin:8px 0 29px}
+h2{font-size:clamp(34px,4vw,51px);letter-spacing:-.038em;margin:8px 0 29px}
 .options{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px}
 article{border:1px solid var(--stroke);border-radius:18px;background:#fff;padding:27px;min-width:0;scroll-margin-top:30px}
 h3{font-size:22px;letter-spacing:-.65px;gap:10px;justify-content:flex-start;margin-bottom:13px}
