@@ -1,0 +1,302 @@
+import AppKit
+import Combine
+import Foundation
+
+enum Section: Hashable {
+    case services, ports, project(String)
+    var title: String {
+        switch self {
+        case .services: return "All services"
+        case .ports: return "Listening ports"
+        case .project(let name): return name
+        }
+    }
+}
+
+struct EditorRequest: Identifiable {
+    let service: Service
+    let isNew: Bool
+    var id: UUID { service.id }
+}
+
+struct ServiceInfo {
+    var state: ServiceState
+    var processes: [LocalProcess] = []
+    var external: Binding?
+    var memory: UInt64 { processes.reduce(0) { $0 + $1.memory } }
+    var cpu: Double { processes.reduce(0.0) { $0 + $1.cpu } }
+}
+
+final class Store: ObservableObject {
+    static let config = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Portside", isDirectory: true).appendingPathComponent("services.json")
+    @Published private(set) var services: [Service] = []
+    @Published private(set) var ports: [Binding] = []
+    @Published private(set) var info: [UUID:ServiceInfo] = [:]
+    @Published private(set) var logs: [UUID:String] = [:]
+    @Published private(set) var pressure = "Checking"
+    @Published private(set) var swap: UInt64 = 0
+    @Published private(set) var lastUpdate: Date?
+    @Published var page: Section = .services {
+        didSet { query = ""; selected = inSection.first?.id }
+    }
+    @Published var selected: UUID?
+    @Published var query = ""
+    @Published var editor: EditorRequest?
+    @Published var issue: String?
+    private let file: URL
+    private let queue = DispatchQueue(label: "Portside.sampler", qos: .utility)
+    private var scanning = false
+    private var configCorrupt = false
+    private var snapshot: SystemSnapshot?
+    private var timer: Timer?
+    private var jobs = [UUID:ServiceJob]()
+    private var pending = Set<UUID>()
+    private var started = [UUID:Date]()
+    private var stopping = [Int:Date]()
+    private var failures = Set<UUID>()
+    private var readError: String?
+    private var stopRequested = Set<UUID>()
+    var isQuitting = false
+
+    init(file: URL = Store.config) {
+        self.file = file
+        do {
+            if FileManager.default.fileExists(atPath: file.path) {
+                let values = try JSONDecoder().decode([Service].self, from: Data(contentsOf: file))
+                guard Set(values.map(\.id)).count == values.count,
+                      Set(values.map(\.port)).count == values.count,
+                      values.allSatisfy({ (1...65535).contains($0.port) }) else {
+                    throw PortsideError("Check for duplicate IDs, duplicate ports or invalid port numbers.")
+                }
+                services = values
+            }
+        } catch {
+            configCorrupt = true
+            issue = "Couldn’t read \(file.lastPathComponent). Your settings have been preserved. \(error.localizedDescription)"
+        }
+        selected = services.first?.id
+    }
+
+    func begin() {
+        refresh()
+        let timer = Timer(timeInterval: 4, repeats: true) { [weak self] _ in self?.refresh() }
+        timer.tolerance = 0.7
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+    deinit { timer?.invalidate() }
+
+    var projects: [String] { Array(Set(services.map(\.project))).sorted() }
+    var inSection: [Service] {
+        if case .project(let p) = page { return services.filter { $0.project == p } }
+        return services
+    }
+    var filtered: [Service] {
+        inSection.filter { s in query.isEmpty || "\(s.name) \(s.project) \(s.port) \(s.runtime) \(status(s).state.rawValue)".localizedCaseInsensitiveContains(query) }
+    }
+    var filteredPorts: [Binding] {
+        ports.filter { b in query.isEmpty || "\(b.port) \(b.pids) \(b.name) \(b.addresses.joined()) \(service(for:b)?.name ?? "")".localizedCaseInsensitiveContains(query) }
+    }
+    var active: Service? { filtered.first(where: { $0.id == selected }) ?? filtered.first }
+    var running: [Service] { services.filter { status($0).state == .running } }
+    var managedCount: Int { jobs.count + pending.count }
+    func owns(_ s: Service) -> Bool { jobs[s.id] != nil || pending.contains(s.id) }
+    func status(_ s: Service) -> ServiceInfo { info[s.id] ?? ServiceInfo(state: .checking) }
+    func service(for b: Binding) -> Service? {
+        services.first { s in s.port == b.port && (b.matches(s) || (owns(s) && status(s).state == .running)) }
+    }
+
+    func refresh() {
+        guard !scanning else { return }
+        scanning = true
+        queue.async { [weak self] in
+            let sample = Telemetry.sample()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.scanning = false
+                self.receive(sample)
+            }
+        }
+    }
+
+    private func receive(_ sample: SystemSnapshot) {
+        snapshot = sample
+        ports = sample.bindings()
+        pressure = sample.pressure
+        swap = sample.swapBytes
+        lastUpdate = Date()
+        if let error = sample.error, error != readError { issue = error }
+        readError = sample.error
+        for (port, date) in stopping {
+            if !ports.contains(where: { $0.port == port }) && !services.contains(where: { $0.port == port && owns($0) }) {
+                stopping.removeValue(forKey: port)
+            } else if Date().timeIntervalSince(date) > 9 {
+                stopping.removeValue(forKey: port)
+                issue = "Port \(port) is still busy. Inspect the process or its terminal. No forced stop was sent."
+            }
+        }
+        recompute()
+    }
+
+    private func recompute() {
+        var next = [UUID:ServiceInfo]()
+        for s in services {
+            let port = ports.first { $0.port == s.port }
+            let job = jobs[s.id]
+            if stopping[s.port] != nil { next[s.id] = ServiceInfo(state: .stopping) }
+            else if pending.contains(s.id) { next[s.id] = ServiceInfo(state: .starting) }
+            else if let job {
+                let members = snapshot?.descendants(of: job.pid) ?? []
+                let owned = port?.owners.contains { p in members.contains { $0.pid == p.pid } || p.group == job.pid } ?? false
+                let overdue = Date().timeIntervalSince(started[s.id] ?? Date()) > 45
+                next[s.id] = ServiceInfo(state: owned ? .running : (overdue ? .waiting : .starting), processes: members)
+            } else if snapshot == nil || readError != nil { next[s.id] = ServiceInfo(state: .checking) }
+            else if let port {
+                next[s.id] = port.matches(s) ? ServiceInfo(state: .running, processes: port.family, external: port) : ServiceInfo(state: .blocked)
+            } else { next[s.id] = ServiceInfo(state: failures.contains(s.id) ? .failed : .stopped) }
+        }
+        info = next
+    }
+
+    func add(_ binding: Binding? = nil) {
+        let project: String
+        if case .project(let name) = page { project = name } else { project = "Local" }
+        let name = binding.map { $0.folder.isEmpty ? $0.name : URL(fileURLWithPath: $0.folder).lastPathComponent } ?? ""
+        let s = Service(name: name, project: project, folder: binding?.folder ?? "", command: "", port: binding?.port ?? 0)
+        editor = EditorRequest(service: s, isNew: true)
+    }
+
+    private func persist(_ values: [Service]) throws {
+        guard !configCorrupt else { throw PortsideError("Repair your existing services.json and reopen Portside before saving.") }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let data = try encoder.encode(values)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        try data.write(to: file, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        services = values
+        recompute()
+    }
+
+    func save(_ draft: Service) throws {
+        guard !owns(draft) else { throw PortsideError("Stop the service before editing it.") }
+        let s = try draft.validated(others: services)
+        var values = services
+        if let index = values.firstIndex(where: { $0.id == s.id }) { values[index] = s }
+        else { values.append(s) }
+        try persist(values)
+        failures.remove(s.id)
+        logs[s.id] = nil
+        page = .services
+        selected = s.id
+        refresh()
+    }
+
+    func remove(_ s: Service) {
+        guard !owns(s), confirm("Remove \(s.name)?", "Only the saved shortcut will be removed. Files and running processes will stay untouched.", "Remove") else { return }
+        do {
+            try persist(services.filter { $0.id != s.id })
+            logs[s.id] = nil
+            failures.remove(s.id)
+            if inSection.isEmpty { page = .services }
+            selected = inSection.first?.id
+        } catch { issue = error.localizedDescription }
+    }
+
+    func start(_ s: Service) {
+        guard !isQuitting, !owns(s), services.contains(s), [.stopped, .failed].contains(status(s).state) else { return }
+        pending.insert(s.id)
+        failures.remove(s.id)
+        logs[s.id] = ""
+        recompute()
+        queue.async {
+            let fresh = Telemetry.sample()
+            let unavailable = fresh.listeners.contains { $0.port == s.port } || Telemetry.portUnavailable(s.port)
+            DispatchQueue.main.async {
+                self.receive(fresh)
+                self.pending.remove(s.id)
+                guard !self.isQuitting else { self.recompute(); return }
+                if let error = fresh.error { self.fail(s, error); return }
+                if unavailable { self.fail(s, "Port \(s.port) is already in use. Check Listening ports or choose another port."); return }
+                self.launch(s)
+            }
+        }
+    }
+
+    private func launch(_ s: Service) {
+        do {
+            started[s.id] = Date()
+            jobs[s.id] = try ServiceJob(directory: s.folder, command: s.command, onOutput: { [weak self] chunk in
+                self?.append(chunk, to: s.id)
+            }, onExit: { [weak self] code in
+                guard let self else { return }
+                self.jobs[s.id] = nil
+                self.started[s.id] = nil
+                let stopped = self.stopRequested.remove(s.id) != nil
+                if !stopped && code != 0 { self.failures.insert(s.id) }
+                self.append(stopped ? "\nStopped.\n" : "\nCommand exited with status \(code).\n", to: s.id)
+                self.recompute()
+                self.refresh()
+            })
+        } catch { fail(s, error.localizedDescription) }
+        recompute()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in self?.refresh() }
+    }
+
+    func stop(_ s: Service) {
+        if let job = jobs[s.id] {
+            stopping[s.port] = Date()
+            stopRequested.insert(s.id)
+            job.stop()
+            recompute()
+        } else if let b = status(s).external { stopExternal(b) }
+    }
+
+    func stopExternal(_ b: Binding) {
+        guard b.isDevelopment, stopping[b.port] == nil else { return }
+        let pids = b.family.map { String($0.pid) }.joined(separator: ", ")
+        let message = "This server started outside Portside. Send a termination request to \(b.name) and its development processes?\n\n\((b.folder as NSString).abbreviatingWithTildeInPath)\nPIDs \(pids)"
+        guard confirm("Stop server on port \(b.port)?", message, "Stop server") else { return }
+        stopping[b.port] = Date()
+        recompute()
+        queue.async {
+            do { try ExternalStop.perform(b, in: Telemetry.sample()) }
+            catch {
+                DispatchQueue.main.async {
+                    self.stopping.removeValue(forKey: b.port)
+                    self.issue = error.localizedDescription
+                    self.recompute()
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self.refresh() }
+        }
+    }
+
+    func stopManaged() {
+        for s in services where jobs[s.id] != nil { stop(s) }
+    }
+
+    private func append(_ chunk: String, to id: UUID) {
+        let plain = chunk.replacingOccurrences(of: "\u{1B}\\[[0-?]*[ -/]*[@-~]", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\r", with: "")
+        logs[id] = String(((logs[id] ?? "") + plain).suffix(32000))
+    }
+    func clear(_ s: Service) { logs[s.id] = nil }
+    private func fail(_ s: Service, _ reason: String) {
+        failures.insert(s.id)
+        append(reason + "\n", to: s.id)
+        issue = reason
+        recompute()
+    }
+    func confirm(_ title: String, _ text: String, _ action: String) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: action)
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+}

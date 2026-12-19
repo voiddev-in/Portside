@@ -1,0 +1,13 @@
+.build/
+.DS_Store
+.env
+.env.*
+*.log
+*.local.*
+services.json
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.xcuserstate
+xcuserdata/
