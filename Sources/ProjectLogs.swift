@@ -28,15 +28,8 @@ struct ProjectLogs: View {
     @State private var serviceID: UUID?
     @State private var follow = true
     @State private var search = ""
-    private let palette: [Color] = [teal, .blue, .orange, .purple, .pink]
-    private static let clock: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
-        #if SCREENSHOTS
-        f.timeZone = TimeZone(secondsFromGMT: 0)
-        #endif
-        return f
-    }()
+    @StateObject private var console = LogBuffer()
+
     var body: some View {
         let items = store.inSection
         let names = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.name) })
@@ -55,9 +48,7 @@ struct ProjectLogs: View {
                 Spacer()
                 TextField("Filter logs", text: $search).textFieldStyle(.roundedBorder).frame(width: 146)
                 Toggle("Follow", isOn: $follow).toggleStyle(.checkbox).font(.callout)
-                IconButton(symbol: "doc.on.doc", label: "Copy filtered logs") {
-                    copyText(lines.map { "\(Self.clock.string(from: $0.time))  \(names[$0.serviceID] ?? "")  \($0.text)" }.joined(separator: "\n"))
-                }.disabled(lines.isEmpty)
+                CopyLogsButton(buffer: console).disabled(lines.isEmpty)
                 IconButton(symbol: "trash", label: serviceID == nil ? "Clear project logs" : "Clear service logs") {
                     if let s = items.first(where: { $0.id == serviceID }) { store.clear(s) }
                     else { store.clearProject() }
@@ -76,33 +67,9 @@ struct ProjectLogs: View {
                     }.fixedSize()
                 }.font(.callout)
             }
-            ScrollViewReader { reader in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 5) {
-                        if lines.isEmpty {
-                            Text(search.isEmpty ? "New output from services started in Portside appears here." : "No matching output.")
-                                .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(lines) { event in
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(Self.clock.string(from: event.time)).foregroundStyle(.secondary)
-                                Text(names[event.serviceID] ?? "").fontWeight(.semibold)
-                                    .foregroundStyle(palette[(items.firstIndex { $0.id == event.serviceID } ?? 0) % palette.count])
-                                    .lineLimit(1).frame(width: 100, alignment: .leading)
-                                    .help(names[event.serviceID] ?? "")
-                                Text(event.text).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
-                            }
-                        }
-                        Color.clear.frame(height: 1).id("last")
-                    }.font(.system(size: 12, design: .monospaced)).padding(13)
-                }.background(chip, in: RoundedRectangle(cornerRadius: 10))
-                    .onAppear { reader.scrollTo("last") }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
-                        if follow { reader.scrollTo("last") }
-                    }
-                    .onChange(of: lines.last?.id) { if follow { reader.scrollTo("last") } }
-                    .onChange(of: follow) { if follow { reader.scrollTo("last") } }
-            }
+            LogConsole(buffer: console, output: .project(items, lines, serviceID, search), follow: follow,
+                       placeholder: search.isEmpty ? "New output from services started in Portside appears here." : "No matching output.")
+                .background(chip, in: RoundedRectangle(cornerRadius: 10))
         }.padding(.horizontal, 23).padding(.top, 10).padding(.bottom, 16).background(chip.opacity(0.4))
     }
 }

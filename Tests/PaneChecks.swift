@@ -44,8 +44,12 @@ extension Checks {
         try drag(from: 215, by: 105)
         guard grip(at: 320) != nil else { throw PortsideError("Service logs did not grow.") }
         store.expandLogs = true
-        guard grip(at: 320) == nil else { throw PortsideError("Expanded logs kept the handle.") }
+        guard grip(at: 528) != nil else { throw PortsideError("Expanded logs lost the handle.") }
         store.expandLogs = false
+        guard grip(at: 320) != nil else { throw PortsideError("Collapse lost the service height.") }
+        store.expandLogs = true
+        try drag(from: 528, by: -208)
+        guard !store.expandLogs else { throw PortsideError("Dragging down did not restore services.") }
         try drag(from: 320, by: -500)
         store.inspectorTab = 0
         try drag(from: 215, by: 0) // A click on the taller Details tab must preserve the Logs height.
@@ -54,12 +58,17 @@ extension Checks {
         guard grip(at: 215) != nil else { throw PortsideError("Double-click failed to reset height.") }
         store.page = .project("Demo")
         store.showProjectLogs = true
-        try drag(from: 274, by: 800)
+        guard grip(at: 274) != nil else { throw PortsideError("Wrong project default height.") }
+        store.expandLogs = true
+        try drag(from: 528, by: -240)
+        guard !store.expandLogs else { throw PortsideError("Project view stayed expanded.") }
+        try drag(from: 288, by: 800)
         guard grip(at: 396) != nil else { throw PortsideError("Project logs hid the services table.") }
         store.showProjectLogs = false
         guard grip(at: 215) != nil else { throw PortsideError("Project logs changed the service height.") }
         store.showProjectLogs = true
         guard grip(at: 396) != nil else { throw PortsideError("Project height was lost.") }
+        try logChecks(service)
         print("Passed panel dragging, limits, expand/restore, reset and independent heights.")
     }
 }

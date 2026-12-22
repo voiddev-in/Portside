@@ -32,30 +32,38 @@ struct ServicePanes: View {
             let size = PaneSize(available: geometry.size.height, project: store.showProjectLogs,
                                 details: store.inspectorTab == 0)
             let saved = store.showProjectLogs ? $projectHeight : $serviceHeight
-            let height = size.clamped(dragHeight ?? CGFloat(saved.wrappedValue))
+            let full = max(0, geometry.size.height - PaneSize.divider)
+            let preferred = size.clamped(dragHeight ?? CGFloat(saved.wrappedValue))
+            // While pulling out of expanded mode, reveal the table under the pointer.
+            let height = store.expandLogs ? min(full, max(preferred, dragHeight ?? full)) : preferred
             VStack(spacing: 0) {
-                if !store.expandLogs {
-                    ServiceTable(store: store)
-                    ZStack {
-                        Divider().padding(.horizontal, 23)
-                        Capsule().fill(hovering || dragHeight != nil ? teal : Color.secondary.opacity(0.55))
-                            .frame(width: 34, height: 4)
-                    }
-                    .frame(height: PaneSize.divider)
-                    .overlay {
-                        PaneGrip(height: height, preview: { dragHeight = $0 }, commit: { value in
-                            dragHeight = nil
-                            saved.wrappedValue = Double(value.map(size.clamped) ?? size.defaultHeight)
-                        })
-                    }
-                    .onHover { hovering = $0 }
-                    .help("Drag to resize the panel. Double-click to reset.")
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Panel height")
-                    .accessibilityValue("\(Int(height)) points")
-                    .accessibilityAdjustableAction { direction in
-                        saved.wrappedValue = Double(size.clamped(height + (direction == .increment ? 20 : -20)))
-                    }
+                if height < full {
+                    ServiceTable(store: store).frame(height: full - height).clipped()
+                }
+                ZStack {
+                    Divider().padding(.horizontal, 23)
+                    Capsule().fill(hovering || dragHeight != nil ? teal : Color.secondary.opacity(0.65))
+                        .frame(width: 44, height: 4)
+                }
+                .frame(height: PaneSize.divider)
+                .overlay {
+                    PaneGrip(height: height, preview: { dragHeight = $0 }, commit: { value in
+                        dragHeight = nil
+                        if store.expandLogs, let value, value >= full - 2 { return }
+                        store.expandLogs = false
+                        saved.wrappedValue = Double(value.map(size.clamped) ?? size.defaultHeight)
+                    })
+                }
+                .onHover { hovering = $0 }
+                .help(store.expandLogs ? "Drag down to show services. Double-click to reset." :
+                        "Drag to resize the panel. Double-click to reset.")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Panel height")
+                .accessibilityValue("\(Int(height)) points")
+                .accessibilityAdjustableAction { direction in
+                    if store.expandLogs && direction == .increment { return }
+                    store.expandLogs = false
+                    saved.wrappedValue = Double(size.clamped(height + (direction == .increment ? 20 : -20)))
                 }
                 Group {
                     if store.showProjectLogs {
@@ -64,7 +72,7 @@ struct ServicePanes: View {
                         Inspector(store: store, service: service)
                     }
                 }
-                .frame(height: store.expandLogs ? geometry.size.height : height)
+                .frame(height: height)
             }
         }
     }

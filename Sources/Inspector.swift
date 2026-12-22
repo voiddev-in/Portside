@@ -4,6 +4,7 @@ import SwiftUI
 struct Inspector: View {
     @ObservedObject var store: Store
     let service: Service
+    @StateObject private var console = LogBuffer()
 
     private var info: ServiceInfo { store.status(service) }
 
@@ -95,19 +96,13 @@ struct Inspector: View {
                 IconButton(symbol: store.expandLogs ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", label: "Toggle expanded logs") {
                     store.expandLogs.toggle()
                 }
-                Button("Copy") { copyText(text) }.disabled(text.isEmpty)
+                CopyLogsButton(buffer: console).disabled(text.isEmpty)
                 Button("Clear") { store.clear(service) }.disabled(text.isEmpty)
             }.controlSize(.small)
-            ScrollViewReader { reader in
-                ScrollView {
-                    Text(text.isEmpty ? (info.external == nil ? "Output will appear when the command prints to stdout or stderr." : "This server started in another terminal. Restart here to capture new logs. Earlier output stays in that terminal.") : text)
-                        .font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .topLeading).padding(10)
-                    Color.clear.frame(height: 1).id("end")
-                }.background(chip, in: RoundedRectangle(cornerRadius: 8))
-                    .onAppear { reader.scrollTo("end") }
-                    .onChange(of: text) { reader.scrollTo("end") }
-            }
+            LogConsole(buffer: console, output: .service(service.id, text), follow: true,
+                       placeholder: info.external == nil ? "Output will appear when the command prints to stdout or stderr." :
+                           "This server started in another terminal. Restart here to capture new logs. Earlier output stays in that terminal.")
+                .background(chip, in: RoundedRectangle(cornerRadius: 8))
         }
     }
 

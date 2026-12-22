@@ -15,7 +15,7 @@ enum Section: Hashable {
     }
 }
 
-struct ProjectLine: Identifiable {
+struct ProjectLine: Identifiable, Equatable {
     let id: Int
     let serviceID: UUID
     let time: Date

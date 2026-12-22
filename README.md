@@ -50,7 +50,9 @@ The build creates a locally signed app for your Mac’s CPU. To keep it, copy **
 
 **Project logs** combines output from the project’s services. Pick a source, filter by text, pause following, expand the view or copy the filtered lines. Select a service to inspect its own logs, folder, command and processes.
 
-Drag the divider above the lower panel up or down to resize it. Double-click the divider to reset its height. Portside remembers separate heights for the service inspector and project logs.
+Drag the divider above the lower panel up or down to resize it. In expanded mode, drag down to bring the services back. Double-click the divider to reset its height. Portside remembers separate heights for the service inspector and project logs.
+
+Drag across lines to select log text, then press **⌘C** or click **Copy**. With no selection, **Copy** takes the entire filtered output. Press **⌘A** in the log to select everything. While text is selected, Portside holds the view still and keeps collecting output. Click in the log to clear the selection and see new lines.
 
 Portside captures output from commands it launches. For a matching external server, **Restart here** interrupts the existing server and relaunches the saved command once the port is free. Earlier output stays in the original terminal.
 
