@@ -190,7 +190,7 @@ final class Store: ObservableObject {
         }
         recompute()
         for s in restarting where !isQuitting && services.contains(s) {
-            if sample.error == nil { start(s) }
+            if sample.error == nil { start(s, restarting: true) }
         }
     }
 
@@ -199,7 +199,8 @@ final class Store: ObservableObject {
         for s in services {
             let port = ports.first { $0.port == s.port }
             let job = jobs[s.id]
-            if stopping[s.port] != nil { next[s.id] = ServiceInfo(state: .stopping) }
+            if restartWhenFree[s.port] == s { next[s.id] = ServiceInfo(state: .restarting) }
+            else if stopping[s.port] != nil { next[s.id] = ServiceInfo(state: .stopping) }
             else if pending[s.id] != nil { next[s.id] = ServiceInfo(state: .starting) }
             else if let job {
                 let members = snapshot?.descendants(of: job.pid) ?? []
@@ -260,13 +261,16 @@ final class Store: ObservableObject {
         } catch { issue = error.localizedDescription }
     }
 
-    func start(_ s: Service) {
+    func start(_ s: Service) { start(s, restarting: false) }
+
+    private func start(_ s: Service, restarting: Bool) {
         guard !isQuitting, !owns(s), services.contains(s), [.stopped, .failed].contains(status(s).state) else { return }
         let request = UUID()
         pending[s.id] = request
         failures.remove(s.id)
-        logs[s.id] = ""
-        append("Starting on port \(s.port)…\n", to: s.id)
+        if !restarting { logs[s.id] = "" }
+        let action = restarting ? "Restarting" : "Starting"
+        append("\(action) on port \(s.port)…\n", to: s.id)
         recompute()
         queue.async {
             let fresh = Telemetry.sample()
@@ -303,12 +307,36 @@ final class Store: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in self?.refresh() }
     }
 
-    func stop(_ s: Service) {
+    func canRestart(_ s: Service) -> Bool {
+        let current = status(s)
+        return !isQuitting && services.contains(s) && stopping[s.port] == nil &&
+            (current.state == .running || current.state == .waiting)
+    }
+
+    func restart(_ s: Service) {
+        guard canRestart(s) else { return }
         if let job = jobs[s.id] {
-            stopping[s.port] = Date()
-            stopRequested.insert(s.id)
-            job.stop()
+            restartWhenFree[s.port] = s
+            requestStop(s, job: job)
+        } else {
+            restartHere(s)
+        }
+    }
+
+    private func requestStop(_ s: Service, job: ServiceJob) {
+        stopping[s.port] = Date()
+        stopRequested.insert(s.id)
+        job.stop()
+        recompute()
+    }
+
+    func stop(_ s: Service) {
+        if restartWhenFree[s.port] == s {
+            restartWhenFree.removeValue(forKey: s.port)
+            append("Restart cancelled.\n", to: s.id)
             recompute()
+        } else if let job = jobs[s.id] {
+            requestStop(s, job: job)
         } else if pending.removeValue(forKey: s.id) != nil {
             append("Start cancelled.\n", to: s.id)
             recompute()
@@ -316,7 +344,7 @@ final class Store: ObservableObject {
     }
 
     var canStartProject: Bool { inSection.contains { [.stopped, .failed].contains(status($0).state) } }
-    var canStopProject: Bool { inSection.contains { owns($0) || status($0).state == .running } }
+    var canStopProject: Bool { inSection.contains { owns($0) || [.running, .restarting].contains(status($0).state) } }
 
     func startProject() {
         guard case .project = page else { return }
@@ -326,12 +354,7 @@ final class Store: ObservableObject {
 
     func stopProject() {
         guard case .project = page else { return }
-        let targets = inSection.filter { owns($0) || status($0).external != nil }
-        let external = targets.compactMap { status($0).external }
-        let owned = targets.compactMap { s in jobs[s.id].map { (s, $0.pid) } }
-        for s in targets where pending[s.id] != nil { stop(s) }
-        for (s, pid) in owned where jobs[s.id]?.pid == pid { stop(s) }
-        for binding in external { stopExternal(binding) }
+        for service in inSection { stop(service) }
     }
 
     func inspect(_ service: Service, logs: Bool = false) {
@@ -342,9 +365,10 @@ final class Store: ObservableObject {
     }
 
     func restartHere(_ s: Service) {
-        guard let b = status(s).external, b.matches(s), services.contains(s), stopping[b.port] == nil else { return }
+        guard canRestart(s), let b = status(s).external, b.matches(s) else { return }
         let message = "This interrupts the existing server on port \(s.port). Once the port is free, Portside will run the saved command and show new output. Previous logs stay in the original terminal.\n\n\(s.shortFolder)\n\(s.command)"
-        guard confirm("Restart \(s.name) in Portside?", message, "Restart here") else { return }
+        guard confirm("Restart \(s.name) in Portside?", message, "Restart here"),
+              canRestart(s), status(s).external?.keys == b.keys else { return }
         restartWhenFree[s.port] = s
         stopExternal(b)
     }
@@ -368,7 +392,7 @@ final class Store: ObservableObject {
     }
 
     func stopManaged() {
-        for s in services where jobs[s.id] != nil { stop(s) }
+        for s in services where owns(s) || restartWhenFree[s.port] == s { stop(s) }
     }
 
     private func append(_ chunk: String, to id: UUID, at date: Date = Date()) {

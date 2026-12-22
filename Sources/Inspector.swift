@@ -24,6 +24,13 @@ struct Inspector: View {
                     Text("Processes").tag(2)
                 }.labelsHidden().pickerStyle(.segmented).fixedSize()
                 Divider().frame(height: 18).padding(.horizontal, 4)
+                if store.canRestart(service) && info.external == nil {
+                    Button { store.restart(service) } label: {
+                        Label("Restart", systemImage: "arrow.clockwise")
+                    }.buttonStyle(ActionStyle(color: teal)).fixedSize()
+                } else if info.state == .restarting {
+                    Button("Cancel restart") { store.stop(service) }.buttonStyle(ActionStyle()).fixedSize()
+                }
                 IconButton(symbol: "folder", label: "Open working folder") {
                     NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: service.folder)
                 }
@@ -138,7 +145,7 @@ struct PortsView: View {
                 Text("PROCESS").frame(maxWidth: .infinity, alignment: .leading)
                 Text("PID").frame(width: 111, alignment: .leading)
                 Text("LISTEN ADDRESS").frame(width: 125, alignment: .leading)
-                Color.clear.frame(width: 144, height: 1)
+                Color.clear.frame(width: 164, height: 1)
             }.font(.system(size: 10, weight: .semibold)).tracking(0.6).foregroundStyle(.secondary)
                 .padding(.horizontal, 24).frame(height: 32).background(chip)
             if store.filteredPorts.isEmpty {
@@ -191,6 +198,9 @@ struct PortsView: View {
                         store.page = .services
                         store.selected = s.id
                     }
+                    if store.canRestart(s) {
+                        IconButton(symbol: "arrow.clockwise", label: "Restart \(s.name)") { store.restart(s) }
+                    }
                     Button("Stop") { store.stop(s) }.buttonStyle(ActionStyle(color: .red))
                         .disabled(store.status(s).state == .stopping)
                 } else if port.isDevelopment {
@@ -201,7 +211,7 @@ struct PortsView: View {
                 } else {
                     Label("Read-only", systemImage: "lock").font(.caption).foregroundStyle(.secondary)
                 }
-            }.frame(width: 144)
+            }.frame(width: 164)
         }.font(.system(size: 12.5)).monospacedDigit().frame(height: 54)
     }
 }

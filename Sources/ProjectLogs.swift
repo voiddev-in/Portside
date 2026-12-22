@@ -16,6 +16,15 @@ struct ProjectBar: View {
             Button(action: store.startProject) { Label("Start project", systemImage: "play.fill") }
                 .buttonStyle(ActionStyle(color: teal)).disabled(!store.canStartProject)
                 .help("Start all stopped services in this project")
+            let available = store.inSection.filter { store.canRestart($0) }
+            Menu {
+                ForEach(available) { service in
+                    Button("\(service.name) · \(String(service.port))") { store.restart(service) }
+                }
+            } label: {
+                Label("Restart server", systemImage: "arrow.clockwise")
+            }.fixedSize().disabled(available.isEmpty)
+                .help("Choose one server to restart in this project")
             Button(action: store.stopProject) { Label("Stop project", systemImage: "stop.fill") }
                 .buttonStyle(ActionStyle(color: .red)).disabled(!store.canStopProject)
                 .help("Stop all running services in this project, including matching external servers")

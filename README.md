@@ -44,6 +44,10 @@ The build creates a locally signed app for your Mac’s CPU. To keep it, copy **
 3. Set the port to **9000**, save and click **Start**. Click the port to open the server in your browser. The port field tells Portside which listener to watch. Your command must use that port.
 4. Add another service under the same project. Select the project in the sidebar and use **Start project** or **Stop project** to control its services together.
 
+### Restart a server
+
+Click the circular arrow next to **Stop**, or choose **Restart server** in a project and pick one service. Portside stops that service, waits for the port to clear, then runs the saved command in its working folder. Recent logs stay visible across the restart. **Cancel** during shutdown keeps the service stopped. For a matching external server, Portside asks before taking over.
+
 ### Follow a project’s logs
 
 ![Dark mode project view with three running services and a timestamped, color-coded log stream](Docs/project.png)

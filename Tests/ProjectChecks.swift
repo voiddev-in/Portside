@@ -44,6 +44,30 @@ extension Checks {
               store.status(a).external == nil, store.status(b).external == nil else {
             throw PortsideError("Incorrect project selection or ownership.")
         }
+        func owner(_ service: Service) -> Int32? {
+            store.ports.first { $0.port == service.port }?.owners.first?.pid
+        }
+        guard let firstPID = owner(a), let siblingPID = owner(b), let otherPID = owner(c),
+              store.canRestart(a) else { throw PortsideError("Missing fixture owners before restart.") }
+        store.restart(a)
+        store.restart(a) // Ignore repeated input while the old job exits.
+        guard store.status(a).state == .restarting, !store.canRestart(a) else {
+            throw PortsideError("Restart did not block duplicate requests.")
+        }
+        try waitFor("Restart did not relaunch the selected service on the same port.") {
+            store.status(a).state == .running && owner(a) != nil && owner(a) != firstPID &&
+                store.logs[a.id]?.components(separatedBy: "fixture-\(a.port)").count == 3
+        }
+        guard store.running.count == 3, store.managedCount == 3, owner(b) == siblingPID,
+              owner(c) == otherPID, store.status(a).external == nil,
+              store.logs[a.id]?.contains("Restarting on port \(a.port)") == true else {
+            throw PortsideError("Restart lost output or affected another service.")
+        }
+        store.restart(b)
+        store.stop(b)
+        try waitFor("Cancel did not leave the service stopped.") { store.status(b).state == .stopped }
+        guard !store.canRestart(b), store.managedCount == 2 else { throw PortsideError("Restart cancellation failed.") }
+        store.restart(a)
         store.stopProject()
         try waitFor("Project stop interrupted the wrong group.") {
             store.running == [c] && store.status(a).state == .stopped && store.status(b).state == .stopped
@@ -78,6 +102,6 @@ extension Checks {
               !StartupTools.supports("../node"), !StartupTools.supports("--all") else {
             throw PortsideError("Startup service classification failed.")
         }
-        print("Passed project grouping, logs, stop, cancelled starts, external stop and startup classification.")
+        print("Passed project grouping, logs, restart, restart cancellation, stop, cancelled starts, external stop and startup classification.")
     }
 }

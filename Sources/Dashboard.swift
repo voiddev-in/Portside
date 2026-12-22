@@ -238,7 +238,7 @@ struct ServiceTable: View {
                 Text("PORT").frame(width: 75, alignment: .leading)
                 Text("CPU").frame(width: 66, alignment: .trailing)
                 Text("MEMORY").frame(width: 86, alignment: .trailing)
-                Color.clear.frame(width: 97, height: 1)
+                Color.clear.frame(width: 113, height: 1)
             }.font(.system(size: 10, weight: .semibold)).tracking(0.6).foregroundStyle(.secondary)
                 .padding(.horizontal, 24).frame(height: 32).background(chip)
             ScrollView {
@@ -294,7 +294,7 @@ struct ServiceRow: View {
         switch info.state {
         case .running: return mint
         case .blocked, .failed: return .red
-        case .starting, .stopping, .waiting: return .orange
+        case .starting, .stopping, .restarting, .waiting: return .orange
         default: return .secondary
         }
     }
@@ -328,19 +328,28 @@ struct ServiceRow: View {
                         .buttonStyle(ActionStyle(color: teal))
                 } else if info.state == .blocked {
                     Button("Inspect") { store.page = .ports; store.query = String(service.port) }.buttonStyle(ActionStyle())
+                } else if info.state == .restarting {
+                    Button("Cancel") { store.stop(service) }.buttonStyle(ActionStyle())
+                        .help("Cancel the relaunch and leave the server stopped")
                 } else if info.state == .stopping || info.state == .checking {
                     ProgressView().controlSize(.small).padding(.trailing, 22)
                 } else {
+                    if store.canRestart(service) {
+                        IconButton(symbol: "arrow.clockwise", label: "Restart \(service.name)") { store.restart(service) }
+                    }
                     Button { store.stop(service) } label: { control("Stop", "stop.fill") }
                         .buttonStyle(ActionStyle(color: .red))
                 }
-            }.frame(width: 97)
+            }.frame(width: 113)
         }.font(.system(size: 12.5)).monospacedDigit().padding(.horizontal, 14).frame(height: 62)
             .background(selected ? teal.opacity(0.09) : (hovered ? chip : Color.clear), in: RoundedRectangle(cornerRadius: 10))
             .overlay(alignment: .leading) { if selected { Capsule().fill(teal).frame(width: 3, height: 29) } }
             .contentShape(Rectangle()).onTapGesture { store.inspect(service, logs: store.inspectorTab == 1 && !store.showProjectLogs) }.onHover { hovered = $0 }
             .padding(.horizontal, 10)
             .contextMenu {
+                if store.canRestart(service) {
+                    Button("Restart server") { store.restart(service) }
+                }
                 Button("Show logs") { store.inspect(service, logs: true) }
                 Button("Copy URL") { copyText(service.url.absoluteString) }
                 Button("Show in Finder") { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: service.folder) }

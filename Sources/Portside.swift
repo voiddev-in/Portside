@@ -80,7 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func find() { show(); NotificationCenter.default.post(name: .init("Portside.Find"), object: nil) }
     @objc private func toggle(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? UUID, let s = store.services.first(where: { $0.id == id }) else { return }
-        if let wasStart = sender.identifier?.rawValue, wasStart == "start" {
+        if sender.identifier?.rawValue == "restart" {
+            store.restart(s)
+        } else if sender.identifier?.rawValue == "start" {
             store.start(s)
         } else if store.status(s).state == .running {
             store.stop(s)
@@ -104,6 +106,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 m.identifier = .init(start ? "start" : "stop")
                 m.representedObject = s.id
                 if !(start || status == .running) { m.action = nil }
+                if store.canRestart(s) {
+                    let restart = item(menu, "Restart  \(s.name)   ·   \(s.port)", #selector(toggle(_:)))
+                    restart.identifier = .init("restart")
+                    restart.representedObject = s.id
+                }
             }
         }
         if !store.services.isEmpty { menu.addItem(.separator()) }

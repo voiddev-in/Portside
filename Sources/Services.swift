@@ -49,7 +49,7 @@ struct PortsideError: LocalizedError {
 }
 
 enum ServiceState: String {
-    case running = "Running", stopped = "Stopped", starting = "Starting", stopping = "Stopping"
+    case running = "Running", stopped = "Stopped", starting = "Starting", stopping = "Stopping", restarting = "Restarting"
     case blocked = "Port in use", failed = "Failed", checking = "Checking", waiting = "No listener"
 }
 
