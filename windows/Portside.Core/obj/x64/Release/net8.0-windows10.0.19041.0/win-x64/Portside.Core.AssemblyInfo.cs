@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Portside.Core")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b93b52fa1f7ce09f0ca937fcfd7b92d7e7d8ffc7")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2e8279a01cca3138ff2c2b759bddcdd8b876f4aa")]
 [assembly: System.Reflection.AssemblyProductAttribute("Portside.Core")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Portside.Core")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
