@@ -1,0 +1,133 @@
+<Window
+    x:Class="Portside.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Portside"
+    Width="1080"
+    Height="698"
+    MinWidth="928"
+    MinHeight="590"
+    Icon="pack://application:,,,/Assets/Portside.png"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource PortsidePanelBrush}"
+    Foreground="{DynamicResource PortsideTextPrimaryBrush}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212" />
+            <ColumnDefinition Width="1" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Grid Grid.Column="0" Background="{DynamicResource PortsideSidebarBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="14,22,14,18">
+                <StackPanel Orientation="Horizontal" Margin="2,0,0,18">
+                    <Image Source="pack://application:,,,/Assets/Portside.png" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Portside" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Button x:Name="NavServicesBtn" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="11,8" Click="OnNavServices">
+                    <Grid>
+                        <TextBlock Text="All services" FontSize="13" />
+                        <TextBlock x:Name="ServicesCountText" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Button x:Name="NavPortsBtn" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="11,8" Click="OnNavPorts">
+                    <Grid>
+                        <TextBlock Text="Listening ports" FontSize="13" />
+                        <TextBlock x:Name="PortsCountText" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Button x:Name="NavProcessesBtn" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="11,8" Click="OnNavProcesses">
+                    <Grid>
+                        <TextBlock Text="Processes" FontSize="13" />
+                        <TextBlock x:Name="ProcessesCountText" HorizontalAlignment="Right" FontSize="11" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Button x:Name="NavStartupBtn" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="11,8" Click="OnNavStartup">
+                    <TextBlock Text="Startup" FontSize="13" />
+                </Button>
+            </StackPanel>
+
+            <!-- Projects List -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="11,0">
+                <StackPanel x:Name="ProjectsPanel" />
+            </ScrollViewer>
+
+            <!-- Bottom Memory & System Card -->
+            <StackPanel Grid.Row="2" Margin="12,12,12,16">
+                <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Padding="9,4" Margin="0,0,0,10" Click="OnOpenGuide">
+                    <TextBlock Text="?  Permission guide" FontSize="12" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                </Button>
+
+                <Border Background="{DynamicResource PortsidePanelBrush}" BorderBrush="{DynamicResource PortsideSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="13" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <TextBlock Text="Memory" FontSize="12" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Ellipse x:Name="PressureDot" Width="7" Height="7" Fill="{DynamicResource PortsideMintBrush}" Margin="0,0,5,0" />
+                                <TextBlock x:Name="PressureText" Text="Checking" FontSize="11" FontWeight="Medium" />
+                            </StackPanel>
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource PortsideDividerBrush}" Margin="0,0,0,8" />
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="Service memory" FontSize="11.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                            <TextBlock x:Name="ServiceMemoryText" Text="0 MB" FontSize="11.5" FontWeight="Medium" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Grid>
+                            <TextBlock Text="Commit charge" FontSize="11.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                            <TextBlock x:Name="SwapText" Text="0 MB" FontSize="11.5" FontWeight="Medium" HorizontalAlignment="Right" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="8,2">
+                    <TextBlock Text="This PC" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                    <TextBlock x:Name="TotalRamText" Text="—" FontSize="11" Foreground="{DynamicResource PortsideTextSecondaryBrush}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Column="1" Background="{DynamicResource PortsideDividerBrush}" />
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="2" Background="{DynamicResource PortsidePanelBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Margin="24,22,24,16">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="HeaderTitle" Text="All services" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBox x:Name="SearchBox" Width="196" Height="30" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnSearchChanged" Margin="0,0,8,0" ToolTip="Search (Ctrl+F)" />
+                        <Button Content="↻" FontSize="14" Width="32" Height="30" ToolTip="Refresh (Ctrl+R)" Click="OnRefreshClick" Margin="0,0,8,0" />
+                        <Button Content="+ Add service" Height="30" Padding="12,0" Background="{DynamicResource PortsidePrimaryButtonBrush}" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Click="OnAddServiceClick" ToolTip="Add service (Ctrl+N)" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid>
+                    <TextBlock x:Name="HeaderSubtitle" Text="0 running · 0 saved" FontSize="12" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                    <TextBlock x:Name="LastUpdateText" Text="" FontSize="12" Foreground="{DynamicResource PortsideTextSecondaryBrush}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+
+            <!-- Page Host -->
+            <ContentControl x:Name="PageHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+    </Grid>
+</Window>

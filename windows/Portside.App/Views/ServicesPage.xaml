@@ -1,0 +1,196 @@
+<UserControl
+    x:Class="Portside.App.Views.ServicesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <!-- Empty State -->
+        <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="EmptyTitle" Text="Add your first service" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,6" />
+            <TextBlock x:Name="EmptySubtitle" Text="Save a folder, a start command and a port, or choose a running server." Foreground="{DynamicResource PortsideTextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,0,0,14" />
+            <StackPanel x:Name="EmptyActions" Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Content="View listening ports" Padding="12,6" Margin="0,0,8,0" Click="OnViewPortsClick" />
+                <Button Content="Add service" Padding="12,6" Background="{DynamicResource PortsidePrimaryButtonBrush}" Foreground="White" BorderThickness="0" Click="OnAddServiceClick" />
+            </StackPanel>
+            <Button x:Name="ClearSearchBtn" Content="Clear search" Padding="12,6" HorizontalAlignment="Center" Visibility="Collapsed" Click="OnClearSearchClick" />
+        </StackPanel>
+
+        <!-- Populated Split View -->
+        <Grid x:Name="SplitRoot" SizeChanged="OnSplitRootSizeChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:Name="BottomRow" Height="215" />
+            </Grid.RowDefinitions>
+
+            <!-- Project Action Bar -->
+            <Grid x:Name="ProjectBar" Grid.Row="0" Margin="24,0,24,12" Visibility="Collapsed">
+                <Button x:Name="ToggleProjectLogsBtn" Padding="10,5" Click="OnToggleProjectLogsClick" HorizontalAlignment="Left">
+                    <TextBlock x:Name="ToggleProjectLogsText" Text="Project logs" />
+                </Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="StartProjectBtn" Content="▶ Start project" Padding="10,5" Margin="0,0,8,0" Click="OnStartProjectClick" />
+                    <Button x:Name="StopProjectBtn" Content="■ Stop project" Padding="10,5" Foreground="Red" Click="OnStopProjectClick" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Top Table -->
+            <Grid x:Name="TopPane" Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="32" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Background="{DynamicResource PortsideChipBrush}" Margin="0">
+                    <Grid Margin="24,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="102" />
+                            <ColumnDefinition Width="75" />
+                            <ColumnDefinition Width="66" />
+                            <ColumnDefinition Width="86" />
+                            <ColumnDefinition Width="97" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="SERVICE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="STATUS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="PORT" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="CPU" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="MEMORY" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="ServicesListPanel" Margin="10,6" />
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Resizable Grip -->
+            <Grid x:Name="GripBar" Grid.Row="2" Height="12" Background="Transparent" Cursor="SizeNS"
+                  ToolTip="Drag to resize the panel. Double-click to reset."
+                  MouseLeftButtonDown="OnGripMouseDown"
+                  MouseMove="OnGripMouseMove"
+                  MouseLeftButtonUp="OnGripMouseUp">
+                <Border Height="1" Background="{DynamicResource PortsideDividerBrush}" Margin="23,0" VerticalAlignment="Center" />
+                <Border Width="34" Height="4" CornerRadius="2" Background="{DynamicResource PortsideTextSecondaryBrush}" Opacity="0.55" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Bottom Pane: Inspector or Project Logs -->
+            <Border Grid.Row="3" Background="{DynamicResource PortsideChipBrush}" Padding="23,10,23,16">
+                <Grid>
+                    <!-- Service Inspector -->
+                    <Grid x:Name="InspectorRoot">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="InspectorTitle" Text="Service" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Border x:Name="ExternalBadge" Background="{DynamicResource PortsideSubtleBrush}" CornerRadius="10" Padding="7,2" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="Started outside Portside">
+                                    <TextBlock Text="External" FontSize="11" Foreground="{DynamicResource PortsideTextSecondaryBrush}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="TabDetailsBtn" Content="Details" Padding="10,4" Margin="0,0,4,0" Click="OnTabDetails" />
+                                <Button x:Name="TabLogsBtn" Content="Logs" Padding="10,4" Margin="0,0,4,0" Click="OnTabLogs" />
+                                <Button x:Name="TabProcessesBtn" Content="Processes" Padding="10,4" Margin="0,0,8,0" Click="OnTabProcesses" />
+                                <Button Content="📁" ToolTip="Open working folder" Padding="6,4" Margin="0,0,4,0" Click="OnOpenFolderClick" />
+                                <Button x:Name="EditServiceBtn" Content="✎" ToolTip="Edit service" Padding="6,4" Margin="0,0,4,0" Click="OnEditServiceClick" />
+                                <Button x:Name="RemoveServiceBtn" Content="🗑" ToolTip="Remove shortcut" Padding="6,4" Click="OnRemoveServiceClick" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Details Tab -->
+                        <StackPanel x:Name="DetailsTab" Grid.Row="1">
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Address" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBox x:Name="DetailAddressText" Grid.Column="1" FontFamily="Consolas" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Content="Copy" Padding="8,2" Click="OnCopyAddressClick" />
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Folder" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBox x:Name="DetailFolderText" Grid.Column="1" FontFamily="Consolas" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Content="Copy" Padding="8,2" Click="OnCopyFolderClick" />
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Command" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBox x:Name="DetailCommandText" Grid.Column="1" FontFamily="Consolas" IsReadOnly="True" BorderThickness="0" Background="Transparent" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Content="Copy" Padding="8,2" Click="OnCopyCommandClick" />
+                            </Grid>
+                            <TextBlock x:Name="DetailHintText" FontSize="11.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <!-- Logs Tab -->
+                        <Grid x:Name="LogsTab" Grid.Row="1" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock Text="Session output" FontSize="11.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="RestartHereBtn" Content="Restart here" Padding="8,3" Margin="0,0,6,0" Visibility="Collapsed" Click="OnRestartHereClick" />
+                                    <Button Content="⤢" ToolTip="Toggle expanded logs" Padding="6,3" Margin="0,0,6,0" Click="OnToggleExpandLogsClick" />
+                                    <Button x:Name="CopyLogsBtn" Content="Copy" Padding="8,3" Margin="0,0,6,0" Click="OnCopyServiceLogsClick" />
+                                    <Button x:Name="ClearLogsBtn" Content="Clear" Padding="8,3" Click="OnClearServiceLogsClick" />
+                                </StackPanel>
+                            </Grid>
+                            <ScrollViewer x:Name="ServiceLogsScroll" Grid.Row="1" Background="{DynamicResource PortsideChipBrush}" Padding="10" VerticalScrollBarVisibility="Auto">
+                                <TextBox x:Name="ServiceLogsText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" IsReadOnly="True" BorderThickness="0" Background="Transparent" />
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- Processes Tab -->
+                        <ScrollViewer x:Name="ProcessesTab" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="ServiceProcessesPanel" />
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Project Logs -->
+                    <Grid x:Name="ProjectLogsRoot" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Project logs" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox x:Name="ProjectLogFilterCombo" Width="150" SelectionChanged="OnProjectLogFilterChanged" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBox x:Name="ProjectLogSearchBox" Width="150" Padding="6,3" TextChanged="OnProjectLogSearchChanged" Margin="0,0,8,0" ToolTip="Filter logs" />
+                                <CheckBox x:Name="FollowLogsCheck" Content="Follow" IsChecked="True" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Button Content="Copy" Padding="8,3" Margin="0,0,6,0" Click="OnCopyProjectLogsClick" />
+                                <Button Content="Clear" Padding="8,3" Margin="0,0,6,0" Click="OnClearProjectLogsClick" />
+                                <Button Content="⤢" ToolTip="Toggle expanded logs" Padding="6,3" Click="OnToggleExpandLogsClick" />
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer x:Name="ProjectLogsScroll" Grid.Row="1" Background="{DynamicResource PortsideChipBrush}" Padding="12" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="ProjectLogsPanel" />
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

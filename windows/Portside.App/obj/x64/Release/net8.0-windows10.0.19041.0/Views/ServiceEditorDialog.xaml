@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:ConnectionId='1'
+    x:Class="Portside.App.Views.ServiceEditorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    PrimaryButtonText="Add service"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+                                             >
+
+    <StackPanel Width="460" Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Width="44" Height="44" CornerRadius="12" Background="{ThemeResource PortsideChipBrush}">
+                <FontIcon Glyph="&#xE977;" FontSize="20" Foreground="{ThemeResource PortsideTealBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock x:ConnectionId='12' x:Name="DialogTitle" Text="Add service" FontSize="18" FontWeight="Bold" />
+                <TextBlock Text="The command runs when you start the service." FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Text="Service name" FontWeight="Medium" />
+                <TextBox x:ConnectionId='11' x:Name="NameBox" PlaceholderText="Frontend"                              />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="Project" FontWeight="Medium" />
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:ConnectionId='8' x:Name="ProjectBox" Grid.Column="0" PlaceholderText="Dashboard"                              />
+                    <Button x:ConnectionId='9' x:Name="ProjectPickBtn" Grid.Column="1" ToolTipService.ToolTip="Choose an existing project" Padding="8,6">
+                        <FontIcon Glyph="&#xE8B7;" FontSize="14" />
+                        <Button.Flyout>
+                            <MenuFlyout x:ConnectionId='10' x:Name="ProjectsFlyout" />
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="6">
+            <TextBlock Text="Working folder" FontWeight="Medium" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:ConnectionId='6' x:Name="FolderBox" Grid.Column="0" PlaceholderText="C:\Users\you\Developer\dashboard"                              />
+                <Button x:ConnectionId='7' Grid.Column="1" Content="Choose…"                             />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Text="Start command" FontWeight="Medium" />
+            <TextBox x:ConnectionId='5' x:Name="CommandBox" PlaceholderText="npm run dev -- --port 5173" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" FontFamily="Consolas"                              />
+            <TextBlock Text="Use a trusted foreground command. Keep secrets out of this field." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid ColumnSpacing="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="116" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Text="TCP port" FontWeight="Medium" />
+                <TextBox x:ConnectionId='4' x:Name="PortBox" PlaceholderText="5173"                              />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="Enter the port your command listens on. Portside checks this port to see if the service is running." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Bottom" />
+        </Grid>
+
+        <TextBlock x:ConnectionId='2' x:Name="ErrorText" Foreground="Red" TextWrapping="Wrap" Visibility="Collapsed" />
+
+        <HyperlinkButton x:ConnectionId='3' Content="Permission guide" Padding="0"                          />
+    </StackPanel>
+</ContentDialog>
+

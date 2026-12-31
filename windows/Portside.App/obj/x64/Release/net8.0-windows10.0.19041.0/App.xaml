@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="Portside.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PortsideTealBrush" Color="#007570" />
+                    <SolidColorBrush x:Key="PortsideSidebarBrush" Color="#F1F4F6" />
+                    <SolidColorBrush x:Key="PortsidePanelBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="PortsideChipBrush" Color="#0B000000" />
+                    <SolidColorBrush x:Key="PortsideSubtleBrush" Color="#13000000" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="PortsideTealBrush" Color="#38C7BA" />
+                    <SolidColorBrush x:Key="PortsideSidebarBrush" Color="#1E2125" />
+                    <SolidColorBrush x:Key="PortsidePanelBrush" Color="#24272B" />
+                    <SolidColorBrush x:Key="PortsideChipBrush" Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="PortsideSubtleBrush" Color="#18FFFFFF" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <SolidColorBrush x:Key="PortsidePrimaryButtonBrush" Color="#007570" />
+            <SolidColorBrush x:Key="PortsideMintBrush" Color="#1AAB6E" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
+

@@ -1,0 +1,28 @@
+name: Windows Build and Test
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run Portside.Tests
+        shell: pwsh
+        run: .\windows\test.ps1 -Platform x64
+      - name: Build Portside.App
+        shell: pwsh
+        run: .\windows\build.ps1 -Platform x64 -Configuration Release

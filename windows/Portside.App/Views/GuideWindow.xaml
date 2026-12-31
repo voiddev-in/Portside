@@ -1,0 +1,41 @@
+<Window
+    x:Class="Portside.App.Views.GuideWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Portside Setup Guide"
+    Width="360"
+    Height="490"
+    Topmost="True"
+    ResizeMode="NoResize"
+    WindowStartupLocation="CenterOwner"
+    Background="{DynamicResource PortsidePanelBrush}"
+    Foreground="{DynamicResource PortsideTextPrimaryBrush}">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Permission guide" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+        <ComboBox x:Name="TopicSelector" Grid.Row="1" Margin="0,0,0,12" SelectionChanged="OnTopicChanged">
+            <ComboBoxItem Content="Files &amp; folders" Tag="folders" />
+            <ComboBoxItem Content="Startup apps" Tag="login" />
+        </ComboBox>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="StepsPanel" />
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Button Content="Open Settings" Padding="10,5" HorizontalAlignment="Left" Click="OnOpenSettingsClick" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="PrevBtn" Content="Back" Padding="10,5" Margin="0,0,8,0" Click="OnPrevClick" />
+                <Button x:Name="NextBtn" Content="Next" Padding="12,5" Background="{DynamicResource PortsidePrimaryButtonBrush}" Foreground="White" BorderThickness="0" Click="OnNextClick" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

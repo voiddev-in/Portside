@@ -1,0 +1,18 @@
+<Application
+    x:Class="Portside.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <SolidColorBrush x:Key="PortsideTealBrush" Color="#007570" />
+        <SolidColorBrush x:Key="PortsidePrimaryButtonBrush" Color="#007570" />
+        <SolidColorBrush x:Key="PortsideMintBrush" Color="#1AAB6E" />
+        <SolidColorBrush x:Key="PortsideSidebarBrush" Color="#F1F4F6" />
+        <SolidColorBrush x:Key="PortsidePanelBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="PortsideChipBrush" Color="#0B000000" />
+        <SolidColorBrush x:Key="PortsideSubtleBrush" Color="#13000000" />
+        <SolidColorBrush x:Key="PortsideDividerBrush" Color="#1F000000" />
+        <SolidColorBrush x:Key="PortsideTextPrimaryBrush" Color="#1A1D21" />
+        <SolidColorBrush x:Key="PortsideTextSecondaryBrush" Color="#666E7A" />
+    </Application.Resources>
+</Application>

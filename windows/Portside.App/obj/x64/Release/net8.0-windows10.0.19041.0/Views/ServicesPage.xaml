@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Portside.App.Views.ServicesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <!-- Empty State -->
+        <StackPanel x:ConnectionId='2' x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Visibility="Collapsed">
+            <FontIcon x:ConnectionId='48' x:Name="EmptyIcon" Glyph="&#xE7B8;" FontSize="38" Foreground="{ThemeResource PortsideTealBrush}" />
+            <TextBlock x:ConnectionId='49' x:Name="EmptyTitle" Text="Add your first service" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
+            <TextBlock x:ConnectionId='50' x:Name="EmptySubtitle" Text="Save a folder, a start command and a port, or choose a running server." Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+            <StackPanel x:ConnectionId='51' x:Name="EmptyActions" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,4,0,0">
+                <Button x:ConnectionId='53' Content="View listening ports"                          />
+                <Button x:ConnectionId='54' Content="Add service" Style="{StaticResource AccentButtonStyle}" Background="{StaticResource PortsidePrimaryButtonBrush}" Foreground="White"                           />
+            </StackPanel>
+            <Button x:ConnectionId='52' x:Name="ClearSearchBtn" Content="Clear search" HorizontalAlignment="Center" Visibility="Collapsed"                            />
+        </StackPanel>
+
+        <!-- Populated Split View -->
+        <Grid x:ConnectionId='3' x:Name="SplitRoot"                                     >
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition x:ConnectionId='4' x:Name="BottomRow" Height="215" />
+            </Grid.RowDefinitions>
+
+            <!-- Project Action Bar -->
+            <Grid x:ConnectionId='5' x:Name="ProjectBar" Grid.Row="0" Padding="24,0,24,12" Visibility="Collapsed">
+                <Button x:ConnectionId='44' x:Name="ToggleProjectLogsBtn"                                  HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8A1;" FontSize="13" Foreground="{ThemeResource PortsideTealBrush}" />
+                        <TextBlock x:ConnectionId='47' x:Name="ToggleProjectLogsText" Text="Project logs" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button x:ConnectionId='45' x:Name="StartProjectBtn"                             ToolTipService.ToolTip="Start all stopped services in this project">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE768;" FontSize="11" Foreground="{ThemeResource PortsideTealBrush}" />
+                            <TextBlock Text="Start project" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:ConnectionId='46' x:Name="StopProjectBtn"                            ToolTipService.ToolTip="Stop all running services in this project, including matching external servers">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE71A;" FontSize="11" Foreground="Red" />
+                            <TextBlock Text="Stop project" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Top Table -->
+            <Grid x:ConnectionId='6' x:Name="TopPane" Grid.Row="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="32" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Background="{ThemeResource PortsideChipBrush}" Padding="24,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="102" />
+                        <ColumnDefinition Width="75" />
+                        <ColumnDefinition Width="66" />
+                        <ColumnDefinition Width="86" />
+                        <ColumnDefinition Width="97" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="SERVICE" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="STATUS" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="PORT" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="CPU" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="MEMORY" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1">
+                    <StackPanel x:ConnectionId='43' x:Name="ServicesListPanel" Padding="10,6" Spacing="2" />
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Resizable Grip -->
+            <Grid x:ConnectionId='7' x:Name="GripBar" Grid.Row="2" Height="12" Background="Transparent"
+                  ToolTipService.ToolTip="Drag to resize the panel. Double-click to reset."
+                                                       
+                                                   
+                                                         
+                                                   >
+                <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="23,0" VerticalAlignment="Center" />
+                <Border Width="34" Height="4" CornerRadius="2" Background="{ThemeResource TextFillColorSecondaryBrush}" Opacity="0.55" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Bottom Pane: Inspector or Project Logs -->
+            <Border Grid.Row="3" Background="{ThemeResource PortsideChipBrush}" Padding="23,10,23,16">
+                <Grid>
+                    <!-- Service Inspector -->
+                    <Grid x:ConnectionId='8' x:Name="InspectorRoot" Visibility="Visible">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Padding="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock x:ConnectionId='41' x:Name="InspectorTitle" Text="Service" FontSize="14" FontWeight="SemiBold" />
+                                <Border x:ConnectionId='42' x:Name="ExternalBadge" Background="{ThemeResource PortsideSubtleBrush}" CornerRadius="10" Padding="7,2" Visibility="Collapsed" ToolTipService.ToolTip="Started outside Portside">
+                                    <TextBlock Text="External" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                <Button x:ConnectionId='35' x:Name="TabDetailsBtn" Content="Details" Padding="10,4"                      />
+                                <Button x:ConnectionId='36' x:Name="TabLogsBtn" Content="Logs" Padding="10,4"                   />
+                                <Button x:ConnectionId='37' x:Name="TabProcessesBtn" Content="Processes" Padding="10,4"                        />
+                                <AppBarSeparator Margin="4,0" />
+                                <Button x:ConnectionId='38' ToolTipService.ToolTip="Open working folder" Padding="6"                          >
+                                    <FontIcon Glyph="&#xE8B7;" FontSize="13" />
+                                </Button>
+                                <Button x:ConnectionId='39' x:Name="EditServiceBtn" ToolTipService.ToolTip="Edit service" Padding="6"                           >
+                                    <FontIcon Glyph="&#xE70F;" FontSize="13" />
+                                </Button>
+                                <Button x:ConnectionId='40' x:Name="RemoveServiceBtn" ToolTipService.ToolTip="Remove shortcut" Padding="6"                             >
+                                    <FontIcon Glyph="&#xE74D;" FontSize="13" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Details Tab -->
+                        <StackPanel x:ConnectionId='18' x:Name="DetailsTab" Grid.Row="1" Spacing="10">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Address" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:ConnectionId='33' x:Name="DetailAddressText" Grid.Column="1" FontFamily="Consolas" IsTextSelectionEnabled="True" VerticalAlignment="Center" />
+                                <Button x:ConnectionId='34' Grid.Column="2" Padding="6" ToolTipService.ToolTip="Copy address"                           >
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                </Button>
+                            </Grid>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Folder" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:ConnectionId='31' x:Name="DetailFolderText" Grid.Column="1" FontFamily="Consolas" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button x:ConnectionId='32' Grid.Column="2" Padding="6" ToolTipService.ToolTip="Copy folder"                          >
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                </Button>
+                            </Grid>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Command" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:ConnectionId='29' x:Name="DetailCommandText" Grid.Column="1" FontFamily="Consolas" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Button x:ConnectionId='30' Grid.Column="2" Padding="6" ToolTipService.ToolTip="Copy command"                           >
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                </Button>
+                            </Grid>
+                            <TextBlock x:ConnectionId='28' x:Name="DetailHintText" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <!-- Logs Tab -->
+                        <Grid x:ConnectionId='19' x:Name="LogsTab" Grid.Row="1" Visibility="Collapsed" RowSpacing="6">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <TextBlock Text="Session output" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                    <Button x:ConnectionId='24' x:Name="RestartHereBtn" Content="Restart here" Visibility="Collapsed"                            />
+                                    <Button x:ConnectionId='25' x:Name="ExpandLogsBtn" ToolTipService.ToolTip="Toggle expanded logs" Padding="6"                                >
+                                        <FontIcon Glyph="&#xE740;" FontSize="12" />
+                                    </Button>
+                                    <Button x:ConnectionId='26' x:Name="CopyLogsBtn" Content="Copy"                                />
+                                    <Button x:ConnectionId='27' x:Name="ClearLogsBtn" Content="Clear"                                 />
+                                </StackPanel>
+                            </Grid>
+                            <ScrollViewer x:ConnectionId='22' x:Name="ServiceLogsScroll" Grid.Row="1" Background="{ThemeResource PortsideChipBrush}" CornerRadius="8" Padding="10">
+                                <TextBlock x:ConnectionId='23' x:Name="ServiceLogsText" FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- Processes Tab -->
+                        <ScrollViewer x:ConnectionId='20' x:Name="ProcessesTab" Grid.Row="1" Visibility="Collapsed">
+                            <StackPanel x:ConnectionId='21' x:Name="ServiceProcessesPanel" Spacing="6" />
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- Project Logs -->
+                    <Grid x:ConnectionId='9' x:Name="ProjectLogsRoot" Visibility="Collapsed" RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock Text="Project logs" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ComboBox x:ConnectionId='17' x:Name="ProjectLogFilterCombo" Width="150"                                              />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <TextBox x:ConnectionId='12' x:Name="ProjectLogSearchBox" Width="150" PlaceholderText="Filter logs"                                         />
+                                <CheckBox x:ConnectionId='13' x:Name="FollowLogsCheck" Content="Follow" IsChecked="True" />
+                                <Button x:ConnectionId='14' ToolTipService.ToolTip="Copy filtered logs" Padding="6"                               >
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="12" />
+                                </Button>
+                                <Button x:ConnectionId='15' ToolTipService.ToolTip="Clear project logs" Padding="6"                                >
+                                    <FontIcon Glyph="&#xE74D;" FontSize="12" />
+                                </Button>
+                                <Button x:ConnectionId='16' ToolTipService.ToolTip="Toggle expanded logs" Padding="6"                                >
+                                    <FontIcon Glyph="&#xE740;" FontSize="12" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer x:ConnectionId='10' x:Name="ProjectLogsScroll" Grid.Row="1" Background="{ThemeResource PortsideChipBrush}" CornerRadius="10" Padding="12">
+                            <StackPanel x:ConnectionId='11' x:Name="ProjectLogsPanel" Spacing="4" />
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
+
