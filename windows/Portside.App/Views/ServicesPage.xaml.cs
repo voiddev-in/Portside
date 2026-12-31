@@ -20,6 +20,7 @@ public partial class ServicesPage : System.Windows.Controls.UserControl
     private double _serviceHeight = DefaultServiceHeight;
     private double _projectHeight = DefaultProjectHeight;
     private bool _dragging;
+    private bool _updatingFilterCombo;
     private double _dragStartY;
     private double _dragStartHeight;
     private Guid? _projectLogServiceFilter;
@@ -368,11 +369,24 @@ public partial class ServicesPage : System.Windows.Controls.UserControl
         var items = _store.InSection;
         var names = items.ToDictionary(s => s.Id, s => s.Name);
 
-        ProjectLogFilterCombo.Items.Clear();
-        ProjectLogFilterCombo.Items.Add(new ComboBoxItem { Content = "All services", Tag = null });
-        foreach (var s in items)
-            ProjectLogFilterCombo.Items.Add(new ComboBoxItem { Content = s.Name, Tag = s.Id });
-        ProjectLogFilterCombo.SelectedIndex = 0;
+        _updatingFilterCombo = true;
+        try
+        {
+            ProjectLogFilterCombo.Items.Clear();
+            ProjectLogFilterCombo.Items.Add(new ComboBoxItem { Content = "All services", Tag = null });
+            int selectedIdx = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var s = items[i];
+                ProjectLogFilterCombo.Items.Add(new ComboBoxItem { Content = s.Name, Tag = s.Id });
+                if (_projectLogServiceFilter == s.Id) selectedIdx = i + 1;
+            }
+            ProjectLogFilterCombo.SelectedIndex = selectedIdx;
+        }
+        finally
+        {
+            _updatingFilterCombo = false;
+        }
 
         var search = ProjectLogSearchBox.Text;
         var lines = _store.Events.Where(e =>
@@ -474,6 +488,7 @@ public partial class ServicesPage : System.Windows.Controls.UserControl
 
     private void OnProjectLogFilterChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_updatingFilterCombo) return;
         if (ProjectLogFilterCombo.SelectedItem is ComboBoxItem item)
             _projectLogServiceFilter = item.Tag as Guid?;
         RenderProjectLogs();

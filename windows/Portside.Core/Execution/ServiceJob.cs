@@ -14,6 +14,8 @@ public sealed class ServiceJob : IDisposable
     private const int BufferLimit = 64 * 1024;
     private readonly Process _process;
     private readonly IntPtr _jobHandle;
+    private readonly Task _stdoutTask;
+    private readonly Task _stderrTask;
     private readonly SynchronizationContext _sync;
     private readonly Action<string> _onOutput;
     private readonly Action<int> _onExit;
@@ -79,8 +81,8 @@ public sealed class ServiceJob : IDisposable
                 throw new InvalidOperationException($"Could not assign process to Job Object (Win32 error {err}).");
             }
 
-            _ = PumpStreamAsync(_process.StandardOutput.BaseStream);
-            _ = PumpStreamAsync(_process.StandardError.BaseStream);
+            _stdoutTask = PumpStreamAsync(_process.StandardOutput.BaseStream);
+            _stderrTask = PumpStreamAsync(_process.StandardError.BaseStream);
         }
         catch
         {
@@ -150,6 +152,12 @@ public sealed class ServiceJob : IDisposable
         {
             _process.WaitForExit(500);
             code = _process.ExitCode;
+        }
+        catch { }
+
+        try
+        {
+            Task.WaitAll(new[] { _stdoutTask, _stderrTask }, 500);
         }
         catch { }
 
