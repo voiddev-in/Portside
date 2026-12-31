@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Portside.App.Views.ActivityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Padding="24,0,24,14">
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+                <RadioButton x:ConnectionId='8' x:Name="ScopeAllBtn" Content="All" GroupName="ActivityScope" IsChecked="True"                          />
+                <RadioButton x:ConnectionId='9' x:Name="ScopeDevBtn" Content="Development" GroupName="ActivityScope"                          />
+                <RadioButton x:ConnectionId='10' x:Name="ScopeAppsBtn" Content="Apps" GroupName="ActivityScope"                          />
+            </StackPanel>
+            <TextBlock x:ConnectionId='7' x:Name="SummaryText" Text="0 shown · 0 MB" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+
+        <Grid Grid.Row="1" Background="{ThemeResource PortsideChipBrush}" Padding="24,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="58" />
+                <ColumnDefinition Width="75" />
+                <ColumnDefinition Width="68" />
+                <ColumnDefinition Width="86" />
+                <ColumnDefinition Width="112" />
+            </Grid.ColumnDefinitions>
+            <Button x:ConnectionId='3' Grid.Column="0" Content="PROCESS" Padding="0" Background="Transparent" BorderThickness="0" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Left"                    />
+            <Button x:ConnectionId='4' Grid.Column="1" Content="PID" Padding="0" Background="Transparent" BorderThickness="0" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"                   />
+            <TextBlock Grid.Column="2" Text="PORTS" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <Button x:ConnectionId='5' Grid.Column="3" Content="CPU" Padding="0" Background="Transparent" BorderThickness="0" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"                   />
+            <Button x:ConnectionId='6' Grid.Column="4" Content="MEMORY" Padding="0" Background="Transparent" BorderThickness="0" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"                      />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" Padding="10,4">
+            <StackPanel x:ConnectionId='2' x:Name="ActivityPanel" Spacing="2" />
+        </ScrollViewer>
+
+        <Border Grid.Row="3" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="24,14">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE72E;" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="Select a lock for details. CPU usage is measured per core." FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
+

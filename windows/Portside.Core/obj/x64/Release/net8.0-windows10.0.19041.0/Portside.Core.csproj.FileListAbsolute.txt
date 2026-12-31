@@ -1,0 +1,13 @@
+E:\projectv4\ps\Portside\windows\Portside.Core\bin\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.deps.json
+E:\projectv4\ps\Portside\windows\Portside.Core\bin\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.dll
+E:\projectv4\ps\Portside\windows\Portside.Core\bin\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.pdb
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.csproj.AssemblyReference.cache
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.GeneratedMSBuildEditorConfig.editorconfig
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.AssemblyInfoInputs.cache
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.AssemblyInfo.cs
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.csproj.CoreCompileInputs.cache
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.sourcelink.json
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.dll
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\refint\Portside.Core.dll
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\Portside.Core.pdb
+E:\projectv4\ps\Portside\windows\Portside.Core\obj\x64\Release\net8.0-windows10.0.19041.0\ref\Portside.Core.dll

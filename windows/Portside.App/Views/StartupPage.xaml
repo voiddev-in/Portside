@@ -1,0 +1,52 @@
+<UserControl
+    x:Class="Portside.App.Views.StartupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Margin="24,0,24,18" Padding="15" CornerRadius="12" Background="{DynamicResource PortsideChipBrush}">
+            <Grid>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Saved projects start on demand" FontWeight="SemiBold" />
+                    <TextBlock Text="If Node appears when an app opens, check its parent in Processes." FontSize="12.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button Content="View processes" Padding="12,5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnViewProcessesClick" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Background="{DynamicResource PortsideChipBrush}">
+            <Grid Margin="24,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="156" />
+                    <ColumnDefinition Width="122" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="DEVELOPMENT SERVICES" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="STARTUP" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource PortsideTextSecondaryBrush}" VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" Padding="24,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock x:Name="FailureText" Foreground="Orange" Margin="0,12,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
+                <StackPanel x:Name="ItemsPanel" />
+                <TextBlock Text="Run once keeps the service manual. Start at sign-in starts it now and on future sign-ins. Switching to manual stops the service and disables sign-in startup."
+                           FontSize="12.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,16" />
+                <Border Height="1" Background="{DynamicResource PortsideDividerBrush}" />
+                <Grid Margin="0,16">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Apps and background helpers" FontWeight="Medium" />
+                        <TextBlock Text="Manage other startup apps in Windows Settings." FontSize="12.5" Foreground="{DynamicResource PortsideTextSecondaryBrush}" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button Content="Open Startup Apps" Padding="12,5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnOpenStartupAppsClick" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
